@@ -1,0 +1,56 @@
+KALPA-ANALYTIIKKA — KÄYTTÖOHJE
+=================================
+
+Tumma, yhden tiedoston HTML-raportti KalPan kaudesta. Raportti toimii
+selaimessa ilman verkkoyhteyttä: kaikki tiedot ovat HTML-tiedoston sisällä.
+
+
+1. RAPORTIN AVAAMINEN
+---------------------
+Kaksoisklikkaa:  Avaa_raportti.bat
+tai avaa suoraan: KalPa_raportti.html
+
+Näkymät yläpalkista:
+  Etusivu   — joukkueen tilanne, viimeiset 10 ottelua, tehokkuus,
+              tärkeimmät tilastot, pelaajakortti, Top 5 / Bottom 5,
+              laukauskartta, otteluanalyysi ja pelaajavertailu
+  Pelaajat  — kausisummat ja voitto–tappiovertailu
+  Ottelut   — ottelulista ja ottelukohtaiset pelaajatilastot
+  Graafit   — luisteluteho, kiekonhallinta ja laukaukset otteluittain
+  Vertailut — Top 5 / Bottom 5 eri kategorioissa
+  Asetukset — raportin tiedot
+
+Värikoodaus: vihreä = Top 5 kategoriassa, punainen = Bottom 5.
+Tasatulokset rajalla jätetään neutraaleiksi.
+
+
+2. TIETOJEN PÄIVITTÄMINEN
+-------------------------
+Kaksoisklikkaa:  Paivita_ja_avaa.bat
+(tai komentoriviltä: py kalpa_analytiikka.py --avaa)
+
+Vaatii: Python 3.10 tai uudempi ja verkkoyhteyden.
+Ei asennettavia paketteja.
+
+Komennon valitsimet:
+  --kausi 2027          kauden päättymisvuosi (oletus 2027)
+  --tuloste tiedosto.html   raportin tiedostonimi
+  --paivita-kaikki      hakee myös aiempien otteluiden tilastot uudelleen
+  --avaa                avaa valmiin raportin selaimessa
+
+Haetut tiedot tallennetaan .kalpa_cache-kansioon, joten seuraava päivitys
+on nopea. Jos verkkoyhteys katkeaa, käytetään viimeksi haettuja tietoja.
+
+
+3. TIETOLÄHDE JA RAJAUKSET
+---------------------------
+Tiedot haetaan liiga.fi:n julkisesta API:sta (api/v2): otteluohjelma,
+sarjataulukko sekä ottelukohtaiset pelaaja- ja joukkuetilastot.
+
+  m/min      = luistelumatka jaettuna saman aineiston peliaikaminuuteilla
+  Kiekonhallinta = osuus joukkueiden yhteenlasketusta hallinta-ajasta
+  M = maalit, S = syötöt, L = laukaukset, P = pisteet
+
+Puuttuvat arvot näytetään viivana (—), ei nollana. Liigan julkinen API ei
+sisällä laukausten sijaintikoordinaatteja eikä pelaajien henkilökohtaisia
+sopimustietoja; laukauskartassa näytetään siksi laukausmäärät otteluittain.
