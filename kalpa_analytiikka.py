@@ -370,6 +370,38 @@ def standings_row(client, season):
 
 # --------------------------------------------------------------------------- data sivulle
 
+def league_avg(rows):
+    """Liigan keskiarvot joukkueiden kausitilastoista (lähde: liiga.fi standings).
+
+    Samat mittarit kuin pelaajien tutkaprofiili käyttää, mutta joukkuetasolla.
+    Vain ne luvut, jotka rajapinta oikeasti antaa; muut jäävät pois (ei keksittyä).
+    """
+    if not rows:
+        return {}
+
+    def total(key):
+        vals = [r.get(key) for r in rows if isinstance(r.get(key), (int, float))]
+        return sum(vals) if vals else None
+
+    games = total("games")
+    goals = total("goals")
+    against = total("goalsAgainst")
+    points = total("points")
+    ppi = total("powerPlayInstances")
+    ppg = total("powerPlayGoals")
+    out = {"teams": len(rows), "games": games}
+    if games:
+        if points is not None:
+            out["pointsPerGame"] = points / games
+        if goals is not None:
+            out["goalsPerGame"] = goals / games
+        if against is not None:
+            out["againstPerGame"] = against / games
+    if ppi:
+        out["powerPlayPct"] = 100 * (ppg or 0) / ppi
+    return {k: v for k, v in out.items() if v is not None}
+
+
 def payload(games, season, standing):
     out = []
     for g in games:
@@ -446,7 +478,8 @@ def payload(games, season, standing):
               "our": is_our_team(r.get("teamId"))}
              for r in sorted((standing or {}).get("all_teams") or [], key=lambda r: r.get("ranking", 99))]
     return {"season": season, "title": f"{TEAM_NAME} · {season - 1}–{season}",
-            "standing": standing, "rink": {"w": 1000, "h": 500}, "games": out, "teams": teams}
+            "standing": standing, "rink": {"w": 1000, "h": 500}, "games": out, "teams": teams,
+            "league": league_avg(standing.get("all_teams") or [])}
 
 
 # --------------------------------------------------------------------------- HTML-apurit (offline-osat)
@@ -757,6 +790,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .chart .grid{stroke:#242424;stroke-width:1}
 .chart .axis{stroke:#3a3a3a;stroke-width:1}
 .chart .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.radar-chart{width:100%!important;max-width:440px!important;margin:6px auto 10px;display:block}
 .legend-line{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
 .legend-line span:before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
 .legend-line span.dashed:before{height:0;border-top:2px dashed var(--c);border-radius:0;background:none}
@@ -774,6 +808,28 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 /* uudet: graafikortit, tilastolaatikot, linkit */
 .chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .chart-grid.full{grid-template-columns:minmax(0,1fr)}
+/* pelaajan ottelukohtainen tarkka tilasto */
+.game-detail{margin-bottom:12px}
+.detail-box{border:1px solid #26303a;border-radius:12px;padding:12px;
+  background:linear-gradient(180deg,rgba(255,210,30,.05),rgba(255,255,255,.015))}
+.detail-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.detail-score b{font-size:26px;font-weight:900;color:var(--gold);letter-spacing:-.02em}
+.detail-sub{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.detail-res{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  padding:3px 9px;border-radius:999px}
+.detail-res.win{color:#86efac;background:rgba(22,101,52,.5);border:1px solid #1c6b38}
+.detail-res.loss{color:#fecaca;background:rgba(127,29,29,.5);border:1px solid #7f1d1d}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.detail-item{background:rgba(255,255,255,.035);border:1px solid #222a33;border-radius:9px;
+  padding:6px 8px;display:grid;gap:2px}
+.detail-lab{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.detail-val{font-size:14.5px;font-weight:800;color:#f2f4f6}
+.detail-team{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}
+.btn-open{margin-top:10px;padding:8px 14px;border-radius:9px;cursor:pointer;font:inherit;
+  font-size:12.5px;font-weight:800;color:#0d0d0d;border:1px solid #8a6108;
+  background:linear-gradient(180deg,#ffe066,#ffd21e);box-shadow:0 3px 0 #8a6108}
+.btn-open:hover{transform:translateY(-1px)}
+.btn-open:active{transform:translateY(2px);box-shadow:0 1px 0 #8a6108}
 /* liigan joukkueet logoina otteluanalyysin vierasjoukkueen alla */
 .logo-strip{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px;
   padding-top:9px;border-top:1px solid rgba(255,255,255,.07);max-width:330px}
@@ -1297,9 +1353,12 @@ function bars(items) {
   return box;
 }
 
-function radar(items, compare) {
-  const S = 300, cx = S / 2, cy = S / 2 + 4, R = 78, n = items.length;
-  const svg = svgEl('svg', {viewBox: `0 0 ${S} ${S}`, class: 'chart radar-chart', style: `max-width:${S}px;margin:auto`});
+function radar(items, compare, opts) {
+  const o = opts || {};
+  const S = o.size || 380, R = o.radius || 100, n = items.length;
+  const cx = S / 2, cy = S / 2 + 4;
+  const svg = svgEl('svg', {viewBox: `0 0 ${S} ${S}`, class: 'chart radar-chart',
+    style: `max-width:100%;width:${S}px;margin:auto;display:block`});
   const pt = (i, frac) => {
     const a = -Math.PI / 2 + i * 2 * Math.PI / n;
     return [cx + Math.cos(a) * R * frac, cy + Math.sin(a) * R * frac];
@@ -1313,34 +1372,34 @@ function radar(items, compare) {
     svg.append(svgEl('line', {x1: cx, y1: cy, x2: x, y2: y, stroke: '#2e2e2e'}));
   });
   const pts = items.map((it, i) => pt(i, Math.max(0.05, Math.min(1, it.value))).map(v => v.toFixed(1)).join(',')).join(' ');
-  svg.append(svgEl('polygon', {points: pts, fill: 'rgba(255,210,30,.30)', stroke: GOLD, 'stroke-width': 2}));
-  /* joukkueen keskiarvo: valkoinen katkoviiva pelaajan kultaisen alueen päällä */
+  svg.append(svgEl('polygon', {points: pts, fill: 'rgba(255,210,30,.30)', stroke: GOLD, 'stroke-width': 2.4}));
+  /* liigan keskiarvo: punainen katkoviiva pelaajan kultaisen alueen päällä */
   if (compare && compare.length === n) {
     const cpts = compare.map((v, i) => pt(i, Math.max(0.05, Math.min(1, v))).map(x => x.toFixed(1)).join(',')).join(' ');
-    svg.append(svgEl('polygon', {points: cpts, fill: 'rgba(232,236,240,.07)', stroke: '#e8ecf0',
-      'stroke-width': 1.6, 'stroke-dasharray': '5 4'}));
+    svg.append(svgEl('polygon', {points: cpts, fill: 'rgba(255,59,48,.08)', stroke: '#ff3b30',
+      'stroke-width': 1.8, 'stroke-dasharray': '5 4'}));
   }
   /* kärkipisteet */
   items.forEach((it, i) => {
     const [x, y] = pt(i, Math.max(0.05, Math.min(1, it.value)));
-    svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 2.6, fill: GOLD}));
+    svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 3.2, fill: GOLD}));
   });
   if (compare && compare.length === n) {
     compare.forEach((v, i) => {
       const [x, y] = pt(i, Math.max(0.05, Math.min(1, v)));
-      svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, fill: '#e8ecf0'}));
+      svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 2.8, fill: '#ff3b30'}));
     });
   }
   /* akselien nimet: nimi ja arvo omalla rivillä, kauempana kehästä */
   items.forEach((it, i) => {
-    const [x, y] = pt(i, 1.28);
+    const [x, y] = pt(i, 1.24);
     const anchor = x < cx - 6 ? 'end' : x > cx + 6 ? 'start' : 'middle';
     const t = svgEl('text', {x: x.toFixed(1), y: (y + 3).toFixed(1), 'text-anchor': anchor,
-      style: 'font-size:11px;font-weight:700;fill:#d5d9dc'}, it.label);
+      style: 'font-size:12.5px;font-weight:700;fill:#d5d9dc'}, it.label);
     svg.append(t);
     if (it.text != null) {
       svg.append(svgEl('text', {x: x.toFixed(1), y: (y + 16).toFixed(1), 'text-anchor': anchor,
-        style: 'font-size:11px;font-weight:800;fill:' + GOLD}, it.text));
+        style: 'font-size:12.5px;font-weight:800;fill:' + GOLD}, it.text));
     }
   });
   return svg;
@@ -1426,14 +1485,16 @@ function shotMapCard(scopeLabel, opts) {
   head.append(el('h2', `Laukauskartta – ${scopeLabel}`));
   const rinkBox = el('div', undefined, 'rink-wrap');
   const stat = el('span', undefined, 'pill');
+  /* tilastopilleri kortin otsikkoriville, jotta se päivittyy suodatuksen mukana */
+  const headCtrl = el('div', undefined, 'cardhead-ctrl');
+  headCtrl.append(stat);
 
   /* koti / vieras -valikko */
   const venueSel = el('select');
   [['all', 'Kaikki ottelut'], ['home', 'Kotipelit'], ['away', 'Vieraspelit']]
     .forEach(([v, t]) => { const op = el('option', t); op.value = v; venueSel.append(op); });
-  const ctrl = el('div', undefined, 'cardhead-ctrl');
-  ctrl.append(venueSel);
-  head.append(ctrl);
+  headCtrl.append(venueSel);
+  head.append(headCtrl);
   card.append(head);
 
   let window_ = 'kaikki';
@@ -1473,7 +1534,7 @@ function shotMapCard(scopeLabel, opts) {
     heatOn = legend.heatOn();
     paint();
   });
-  card.append(rinkBox, chips, legend, stat);
+  card.append(rinkBox, chips, legend);
   venueSel.addEventListener('change', paint);
   card.append(el('p', 'Lähde: liiga.fi kaukalokartat – jokaisen laukauksen sijainti, laukaisija ja blokkaaja.', 'note'));
   paint();
@@ -1549,6 +1610,43 @@ const TEAM_AVG = (() => {
   return {pointsPerGame: mean('pointsPerGame'), rate: mean('rate'), corsiPct: mean('corsiPct'),
     corsiEvPct: mean('corsiEvPct'), passPct: mean('passPct'), shotPct: mean('shotPct')};
 })();
+
+/* Liigan keskiarvo tutkaprofiilin vertailuviivaksi.
+   Pisteet ja laukaus-%: joukkueiden kausiluvut liiga.fi standings -datasta.
+   CF% ja 5v5 CF%: liigan laukauskarttadatasta (jokainen laukausyritys
+   puolustavan joukkueen näkökulmasta laskettuna).
+   m/min ja Syöttö-%: liigan standings ei anna näitä lainkaan, joten arvo on "—"
+   (ei keksittyä vertailua). */
+const LEAGUE = (() => {
+  const lg = DATA.league || {};
+  const out = {pointsPerGame: lg.pointsPerGame, shotPct: null,
+    corsiPct: null, corsiEvPct: null, rate: null, passPct: null,
+    teams: lg.teams || null, teamsInShots: 0};
+  /* joukkuekohtaiset laukausyritykset liigan datasta */
+  const all = (DATA.games || []).reduce((acc, g) => acc.concat(g.shots_xy || []), []);
+  if (all.length) {
+    const ids = [...new Set(all.map(s => String(s.team)))];
+    const corsi = [], ev = [];
+    ids.forEach(id => {
+      const own = all.filter(s => String(s.team) === id);
+      const opp = all.filter(s => String(s.team) !== id);
+      const n = own.length, m = opp.length;
+      if (n + m) corsi.push(100 * n / (n + m));
+      const ownEv = own.filter(s => (s.sit || 'EvenStrengthShot') === 'EvenStrengthShot').length;
+      const oppEv = opp.filter(s => (s.sit || 'EvenStrengthShot') === 'EvenStrengthShot').length;
+      if (ownEv + oppEv) ev.push(100 * ownEv / (ownEv + oppEv));
+    });
+    const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    out.corsiPct = mean(corsi);
+    out.corsiEvPct = mean(ev);
+    out.teamsInShots = ids.length;
+    /* laukaus-%: maalit / laukausyritykset liigan laukausdatasta */
+    const goals = all.filter(s => s.e === 'GOAL').length;
+    if (all.length) out.shotPct = 100 * goals / all.length;
+  }
+  return out;
+})();
+
 const playerByKey = new Map(playerList.map(p => [p.key, p]));
 const filteredBy = f => byDate.filter(g => f === 'all' || (f === 'home' ? g.side === 'Koti' : g.side === 'Vieras'));
 const labelDates = arr => arr.map(g => g.date.replace('.', ''));
@@ -1661,8 +1759,9 @@ function renderPlayerProfile(root, key) {
   radarCard.append(radar(
     AXES.map(([k, label, lo, hi]) => ({label, value: norm(axisValue(p, k), lo, hi),
       text: fmtAxis(k, axisValue(p, k))})),
-    AXES.map(([k, , lo, hi]) => norm(axisValue(TEAM_AVG, k), lo, hi))));
-  /* selite: pelaaja vs joukkueen keskiarvo */
+    AXES.map(([k, , lo, hi]) => norm(axisValue(LEAGUE, k), lo, hi)),
+    {size: 440, radius: 112}));
+  /* selite: pelaaja vs liigan keskiarvo */
   const radarLegend = el('div', undefined, 'legend-line');
   const lg = (color, text, dashed) => {
     const sp = el('span');
@@ -1672,26 +1771,106 @@ function renderPlayerProfile(root, key) {
     sp.append(line, document.createTextNode(' ' + text));
     return sp;
   };
-  radarLegend.append(lg(GOLD, p.name), lg('#e8ecf0', 'Joukkueen ka.', true));
+  radarLegend.append(lg(GOLD, p.name), lg('#ff3b30', 'Liigan ka.', true));
   radarCard.append(radarLegend);
   right.append(radarCard);
 
-  /* laukauskartta */
-  lowerLeft.append(chartCard(`Laukauskartta – ${p.name}`,
-    (() => { const w = el('div', undefined, 'rink-wrap');
-             w.append(rink(shotsOf(games, {teamId: TEAM_ID, player: Number(p.id)}))); return w; })(),
-    {legend: shotLegend()}));
+  /* laukauskartta: sama interaktiivinen kortti kuin joukkuesivulla
+     (suodattimet: laukauslaji, 5v5/YV/AV, lämpö, koti/vieras, otteluikkuna) */
+  lowerLeft.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
 
   /* ottelukohtaiset rivit */
   const rowsCard = el('div', undefined, 'card');
-  rowsCard.append(el('h2', 'Ottelukohtaiset tilastot'));
-  rowsCard.append(table(['Pvm', 'Vastustaja', 'Tulos', 'Peliaika', 'm/min', '+/−', 'M', 'S', 'L', 'CF', 'CA', 'CF%'],
+  const rowsHead = el('div', undefined, 'cardhead');
+  rowsHead.append(el('h2', 'Ottelukohtaiset tilastot'));
+
+  /* otteluvalikko: valitse peli ja näe sen tarkat tilastot */
+  const gameSel = el('select');
+  gameSel.id = 'playerGamePick';
+  p.games.forEach(g => {
+    const o = el('option', `${g.long} · ${g.opponent} · ${g.goalsFor}–${g.goalsAgainst}`);
+    o.value = String(g.id);
+    gameSel.append(o);
+  });
+  const rowsCtrl = el('div', undefined, 'cardhead-ctrl');
+  rowsCtrl.append(gameSel);
+  rowsHead.append(rowsCtrl);
+  rowsCard.append(rowsHead);
+
+  /* ottelun tarkat tiedot pelaajan osalta */
+  const detailBox = el('div', undefined, 'game-detail');
+  const rowsBox = el('div');
+  rowsBox.append(table(['Pvm', 'Vastustaja', 'Tulos', 'Peliaika', 'm/min', '+/−', 'M', 'S', 'L', 'CF', 'CA', 'CF%'],
     p.games.map(g => {
       const x = g.players.find(y => y.key === p.key) || {};
       return [g.date, g.opponent, `${g.goalsFor}–${g.goalsAgainst}`,
         timeText(x.ice), nf(x.rate), signed(x.plusminus), x.goals ?? '—', x.assists ?? '—', x.shots ?? '—',
         x.corsiFor ?? '—', x.corsiAgainst ?? '—', pct(x.corsiPct)];
     })));
+  rowsCard.append(detailBox, rowsBox);
+
+  const paintGameDetail = () => {
+    detailBox.replaceChildren();
+    const g = p.games.find(x => String(x.id) === gameSel.value) || p.games[0];
+    if (!g) return;
+    const x = g.players.find(y => y.key === p.key) || {};
+    const box = el('div', undefined, 'detail-box');
+
+    /* ottelun otsikko: tulos ja vastustaja */
+    const top = el('div', undefined, 'detail-top');
+    const score = el('div', undefined, 'detail-score');
+    score.append(el('b', `${g.goalsFor}–${g.goalsAgainst}`),
+      el('span', `${g.long} · ${g.opponent} · ${g.side}`, 'detail-sub'));
+    top.append(score);
+    if (g.won != null) top.append(el('span', g.won ? 'Voitto' : 'Tappio', 'detail-res ' + (g.won ? 'win' : 'loss')));
+    box.append(top);
+
+    /* pelaajan tarkat luvut */
+    const grid = el('div', undefined, 'detail-grid');
+    const item = (label, value, cls) => {
+      const d = el('div', undefined, 'detail-item' + (cls ? ' ' + cls : ''));
+      d.append(el('span', label, 'detail-lab'), el('b', value, 'detail-val'));
+      grid.append(d);
+    };
+    item('Peliaika', timeText(x.ice));
+    item('Luistelumatka', x.distance != null ? `${nf(x.distance, 0)} m` : '—');
+    item('m/min', nf(x.rate));
+    item('+/−', signed(x.plusminus));
+    item('Maalit', x.goals ?? '—');
+    item('Syötöt', x.assists ?? '—');
+    item('Pisteet', (x.goals ?? 0) + (x.assists ?? 0));
+    item('Laukaukset', x.shots ?? '—');
+    item('Laukaus-%', x.shots ? pct(100 * (x.goals || 0) / x.shots) : '—');
+    item('Blokattu', x.blockedShots ?? '—');
+    item('CF', x.corsiFor ?? '—');
+    item('CA', x.corsiAgainst ?? '—');
+    item('CF%', pct(x.corsiPct));
+    item('Corsi +/−', x.corsiDiff != null ? signed(x.corsiDiff) : '—');
+    item('Aloitukset', x.faceoffs ? `${x.faceoffWins ?? 0}/${x.faceoffs}` : '—');
+    item('Aloitus-%', x.faceoffs ? pct(100 * (x.faceoffWins || 0) / x.faceoffs) : '—');
+    item('Syötöt (kpl)', x.passes ?? '—');
+    item('Syöttö-%', pct(x.passPct));
+    item('xG', nf(x.xg, 2));
+    item('Paineen alla %', pct(x.pressurePct));
+    box.append(grid);
+
+    /* ottelun joukkueluvut samasta pelistä */
+    const team = el('div', undefined, 'detail-team');
+    team.append(el('span', `KalPa ${g.goalsFor}–${g.goalsAgainst} · laukaukset ${g.shots ?? '—'}–${g.shotsAgainst ?? '—'}`
+      + ` · kiekonhallinta ${pct(g.possession)}`, 'detail-sub'));
+    box.append(team);
+
+    /* siirry ottelun koko analyysiin */
+    const openBtn = el('button', 'Avaa ottelu: kaikki pelaajat →', 'btn-open');
+    openBtn.type = 'button';
+    openBtn.onclick = () => goTo('ottelut', {game: g.id});
+    box.append(openBtn);
+
+    detailBox.append(box);
+  };
+  gameSel.addEventListener('change', paintGameDetail);
+  paintGameDetail();
+
   lowerLeft.append(rowsCard);
 
   /* Top 5 / Bottom 5 -valikko */
@@ -2583,9 +2762,7 @@ function renderCompare() {
       })));
 
     chosen.slice(0, 3).forEach(p => {
-      rinkWrap.append(chartCard(`Laukauskartta – ${p.name}`,
-        (() => { const w2 = el('div', undefined, 'rink-wrap'); w2.append(rink(shotsOf(scope, {teamId: TEAM_ID, player: Number(p.id)}))); return w2; })(),
-        {legend: shotLegend()}));
+      rinkWrap.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
     });
   };
   pick.addEventListener('change', () => { paintFaces(); paint(); });
