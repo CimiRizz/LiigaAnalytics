@@ -187,10 +187,39 @@ def team_totals(stats, side):
         ours["corsi_for"] = corsi_for
         ours["corsi_against"] = corsi_against
         ours["corsi_pct"] = 100 * corsi_for / (corsi_for + corsi_against) if corsi_for + corsi_against else None
+    def by_period(rows):
+        """Eräkohtaiset luvut: [{period, shots, goals, pp_goals, penalties}].
+
+        Jatkoaika- ja voittolaukauserät ovat Liigan datassa usein tyhjiä
+        (laukaukset None, maalit 0) — ne jätetään pois, jotta erälista ei näytä
+        nollaa erää, jota ei pelattu.
+        """
+        items = []
+        for row in sorted(rows, key=lambda r: r.get("period") or 0):
+            number = row.get("period")
+            if not isinstance(number, int) or not 1 <= number <= 5:
+                continue
+            shots, goals = row.get("shots"), row.get("goals")
+            if shots is None and not goals:
+                continue  # tyhjä erä (ei laukauksia eikä maaleja)
+            items.append({"period": number,
+                          "shots": shots, "goals": goals,
+                          "ppGoals": row.get("powerPlayGoals"),
+                          "penaltyMinutes": row.get("penaltyMinutes")})
+        return items or None
+
     theirs = {"shots": total(other, "shots"), "goals": total(other, "goals"),
               "pp_goals": total(other, "powerPlayGoals"), "pp": entries(other, "powerPlayInstances"),
               "sh_goals": total(other, "shortHandedGoalsAgainst"), "sh": entries(other, "shortHandedInstances"),
               "penalty_minutes": total(other, "penaltyMinutes")}
+    ours["periods"] = by_period(periods)
+    theirs["periods"] = by_period(other)
+    # jos Liiga ei anna ottelun kokonaislaukauksia (esim. jatkoaika), summataan eristä
+    for own, rows in ((ours, periods), (theirs, other)):
+        if own.get("shots") is None and own["periods"]:
+            vals = [p["shots"] for p in own["periods"]]
+            own["shots"] = sum(v for v in vals if isinstance(v, (int, float))) if any(
+                isinstance(v, (int, float)) for v in vals) else None
     return ours, theirs
 
 
@@ -231,7 +260,10 @@ def match_players(lineup, stats, side):
                       xg=sum((row.get("expectedGoalsPlayer") or 0) for row in rows),
                       under_pressure=sum((row.get("playerPassesUnderPressure") or 0) for row in rows),
                       under_pressure_ok=sum((row.get("playerSuccessfulPassesUnderPressure") or 0)
-                                            for row in rows))
+                                            for row in rows),
+                      high_pressure=sum((row.get("playerPassesUnderHighPressure") or 0) for row in rows),
+                      high_pressure_ok=sum((row.get("playerSuccessfulPassesUnderHighPressure") or 0)
+                                           for row in rows))
         for key in ("plusminus", "goals", "assists", "shots", "faceoffsWon", "faceoffsTotal",
                     "corsiFor", "corsiAgainst", "blockedShots"):
             values = [row.get(key) for row in stat_rows]
@@ -386,6 +418,7 @@ def league_avg(rows):
     games = total("games")
     goals = total("goals")
     against = total("goalsAgainst")
+    shots = total("shots") or total("shotsFor") or total("shotsOnGoal")
     points = total("points")
     ppi = total("powerPlayInstances")
     ppg = total("powerPlayGoals")
@@ -399,6 +432,13 @@ def league_avg(rows):
             out["againstPerGame"] = against / games
     if ppi:
         out["powerPlayPct"] = 100 * (ppg or 0) / ppi
+    # liigan kausitason laukausyritykset: laukaukset + maalit (Corsi-laskennan pohja).
+    # Vain KalPan otteluiden laukauskarttadata kattaa kaikki 17 joukkuetta epätasaisesti,
+    # joten liigan keskiarvo lasketaan joukkueiden kausiluvuista.
+    if shots and goals:
+        out["shotsTotal"] = shots + goals
+        out["goalsTotal"] = goals
+        out["corsiTeams"] = n
     return {k: v for k, v in out.items() if v is not None}
 
 
@@ -422,6 +462,15 @@ def payload(games, season, standing):
             "possession": None if g["possession"] is None else round(g["possession"], 1),
             "shots": team.get("shots"),
             "shotsAgainst": (g["theirs"] or {}).get("shots"),
+            "periods": [{"n": pn,
+                         "shots": (pa or {}).get("shots"), "shotsAgainst": (pb or {}).get("shots"),
+                         "goals": (pa or {}).get("goals"), "goalsAgainst": (pb or {}).get("goals")}
+                        for pn in sorted({p["period"] for p in (team.get("periods") or [])}
+                                         | {p["period"] for p in ((g["theirs"] or {}).get("periods") or [])})
+                        for pa, pb in [(
+                            next((p for p in team.get("periods") or [] if p["period"] == pn), {}),
+                            next((p for p in (g["theirs"] or {}).get("periods") or [] if p["period"] == pn), {})
+                        )]] or None,
             "ppGoals": team.get("pp_goals"),
             "pp": team.get("pp"),
             "shGoals": team.get("sh_goals"),
@@ -469,6 +518,11 @@ def payload(games, season, standing):
                 "xg": round(p["xg"], 2) if p["xg"] else None,
                 "pressurePct": (round(100 * p["under_pressure_ok"] / p["under_pressure"], 1)
                                 if p["under_pressure"] else None),
+                "pressureN": p["under_pressure"],
+                "pressureOk": p["under_pressure_ok"],
+                "highPressurePct": (round(100 * p["high_pressure_ok"] / p["high_pressure"], 1)
+                                    if p["high_pressure"] else None),
+                "highPressureN": p["high_pressure"],
             } for p in g["players"] if p["ice"]],
         })
     # kaikkien liigajoukkueiden logot (Ottelut-välilehden logorivi)
@@ -622,7 +676,7 @@ nav a:focus-visible,.season:focus-visible{outline:2px solid var(--gold);outline-
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:14px;align-items:start}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
 .stack{display:grid;gap:14px}
-.grid-profile{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.grid-profile{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
 @media(max-width:1250px){.grid,.grid-3{grid-template-columns:minmax(0,1fr)}}
 
 .card{background:linear-gradient(180deg,rgba(26,31,38,.93),rgba(14,17,21,.96));
@@ -662,18 +716,19 @@ nav a:focus-visible,.season:focus-visible{outline:2px solid var(--gold);outline-
 
 /* ---------- player hero ---------- */
 /* pelaajakortti: kuva ja tiedot omissa sarakkeissaan, ei päällekkäisyyttä */
-.hero{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:start}
+.hero{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start;padding:2px 0;max-width:820px}
 @media(max-width:760px){.hero{grid-template-columns:1fr}}
-.hero-photo{position:relative;width:190px;height:190px;border-radius:14px;overflow:hidden;flex:none;
-  background:radial-gradient(120% 90% at 50% 0%,#2a2310 0%,#141414 70%);border:1px solid #2c2c2c}
+.hero-photo{position:relative;width:320px;height:320px;border-radius:18px;overflow:hidden;flex:none;
+  background:radial-gradient(120% 90% at 50% 0%,#2a2310 0%,#141414 70%);
+  border:1px solid #3a3320;box-shadow:0 14px 30px -16px rgba(0,0,0,.9),0 0 0 3px rgba(255,210,30,.10)}
 .hero-photo img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
-.hero-num{position:absolute;left:8px;bottom:6px;font-size:26px;font-weight:900;color:var(--gold);
+.hero-num{position:absolute;left:12px;bottom:10px;font-size:44px;font-weight:900;color:var(--gold);
   line-height:1;text-shadow:0 2px 10px rgba(0,0,0,.85)}
 .hero-info{min-width:0;overflow-wrap:anywhere}
 .hero-info .rows{gap:0}
-.hero-info .row{padding:4px 8px;font-size:12.5px}
-.hero-info .row span{font-size:12px;color:var(--muted)}
-.hero-info .row strong{font-size:13px;font-weight:700}
+.hero-info .row{padding:6px 11px;font-size:13.5px}
+.hero-info .row span{font-size:13px;color:var(--muted)}
+.hero-info .row strong{font-size:14px;font-weight:700}
 /* neliportainen sijoitusväri pelaajakortin riveillä */
 .hero-info .row.z-top,.hero-info .row.z-top:nth-child(odd){background:rgba(22,101,52,.55);box-shadow:inset 0 0 0 1px #1c6b38}
 .hero-info .row.z-top strong{color:#86efac}
@@ -786,11 +841,17 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 
 /* ---------- charts ---------- */
 .chart{display:block;width:100%;height:auto}
+/* klikattavat pylväät */
+.chart .bar-hit{cursor:pointer}
+.chart .bar{pointer-events:none;transition:opacity .12s ease}
+.chart .bar-hit:hover + .bar{opacity:1;filter:brightness(1.18)}
 .chart text{font-family:Inter,"Segoe UI",system-ui,sans-serif;fill:#8d9499;font-size:11px}
+/* aikajanan päivämäärät pienemmällä */
+.chart text.tick{font-size:9px}
 .chart .grid{stroke:#242424;stroke-width:1}
 .chart .axis{stroke:#3a3a3a;stroke-width:1}
 .chart .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
-.radar-chart{width:100%!important;max-width:440px!important;margin:6px auto 10px;display:block}
+.radar-chart{width:100%!important;max-width:100%!important;margin:8px auto 12px;display:block}
 .legend-line{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
 .legend-line span:before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
 .legend-line span.dashed:before{height:0;border-top:2px dashed var(--c);border-radius:0;background:none}
@@ -805,6 +866,14 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .rink-wrap{background:#0c0c0c;border:1px solid var(--line);border-radius:10px;padding:8px;overflow:hidden}
 .rink{display:block;width:100%;height:auto;background:#f7f8fa;border-radius:8px}
 .note,footer{color:var(--muted);font-size:12.5px}
+/* infoteksti tutkan selitykselle */
+.info-box{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:rgba(255,210,30,.06);
+  border:1px solid rgba(255,210,30,.22);color:#d8dbe0;font-size:12.5px;line-height:1.55}
+.info-box b{color:var(--gold);font-weight:600}
+.info-box .info-title{display:block;margin-bottom:4px;color:var(--gold);font-size:12px;
+  letter-spacing:.06em;text-transform:uppercase}
+.info-box ul{margin:6px 0 0;padding-left:18px}
+.info-box li{margin:2px 0}
 /* uudet: graafikortit, tilastolaatikot, linkit */
 .chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .chart-grid.full{grid-template-columns:minmax(0,1fr)}
@@ -825,33 +894,25 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .detail-lab{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .detail-val{font-size:14.5px;font-weight:800;color:#f2f4f6}
 .detail-team{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}
-.btn-open{margin-top:10px;padding:8px 14px;border-radius:9px;cursor:pointer;font:inherit;
-  font-size:12.5px;font-weight:800;color:#0d0d0d;border:1px solid #8a6108;
-  background:linear-gradient(180deg,#ffe066,#ffd21e);box-shadow:0 3px 0 #8a6108}
-.btn-open:hover{transform:translateY(-1px)}
-.btn-open:active{transform:translateY(2px);box-shadow:0 1px 0 #8a6108}
-/* liigan joukkueet logoina otteluanalyysin vierasjoukkueen alla */
-.logo-strip{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px;
-  padding-top:9px;border-top:1px solid rgba(255,255,255,.07);max-width:330px}
-.logo-chip{width:30px;height:30px;padding:3px;border-radius:8px;cursor:pointer;
-  background:rgba(255,255,255,.04);border:1px solid #222a33;display:grid;place-items:center;
-  transition:transform .12s ease, border-color .12s ease, background .12s ease}
-.logo-chip img{width:100%;height:100%;object-fit:contain;display:block}
-.logo-chip .logo-fallback{font-size:8px;font-weight:800;color:#8b949e}
-.logo-chip:hover{transform:translateY(-1px);border-color:rgba(255,210,30,.55);background:rgba(255,210,30,.10)}
-.logo-chip:disabled{opacity:.45;cursor:default;transform:none}
-.logo-chip.on{border-color:var(--gold);background:rgba(255,210,30,.16);box-shadow:0 0 0 1px rgba(255,210,30,.35) inset}
-.logo-chip.ours{box-shadow:0 0 0 1px rgba(255,210,30,.30) inset}
-@media(max-width:700px){.logo-strip{max-width:100%}}
 /* vertailun valintarivi: aikaväli + mittari */
 .cmp-ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
 .cmp-ctrl .ctrl-lab{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .cmp-ctrl select{min-width:190px}
+/* otsikko kortin oikeaan reunaan */
+.cardhead .head-right{margin-left:auto;text-align:right}
+/* vertailun kaksi saraketta: palkkikuva vasemmalla, tutkakuva oikealla */
+.cmp-duo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:12px;align-items:start;margin-bottom:12px}
+.cmp-duo .chart-card{margin:0}
+@media(max-width:980px){.cmp-duo{grid-template-columns:minmax(0,1fr)}}
 /* graafit omassa pinossa: jokainen kuva koko leveydeltään */
 .chart-stack{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);width:100%}
 .chart-stack .chart-card{width:100%}
 .chart-stack .chart-card.wide{grid-column:auto}
 .chart-stack svg{max-height:none}
+/* kaikki käyrät -näkymä: kaksi saraketta leveällä ruudulla */
+.chart-stack-all{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+.chart-stack-all .chart-card{width:100%;margin:0}
+@media(max-width:900px){.chart-stack-all{grid-template-columns:minmax(0,1fr)}}
 .chart-wide svg{max-height:none;min-height:340px}
 /* koostekuva omalla rivillään, koko sisältöalueen levyinen */
 .chart-grid.full .chart-card svg{max-height:380px}
@@ -866,7 +927,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statbox h4{margin:0 0 8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#cfd3d6}
 .statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
 .cardhead-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.cardhead-ctrl select{max-width:260px}
+.cardhead-ctrl select{max-width:280px;font-size:14px;padding:8px 11px}
 .card-body{display:block}
 .corsi-block{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .corsi-block .kpis{margin-top:0}
@@ -885,19 +946,36 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .metric-chip button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
 .metric-chip button:hover{color:#fff}
 @media(max-width:820px){.cmp-pick{grid-template-columns:minmax(0,1fr)}}
-.pick-wrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;flex:1}
-.pick-wrap select{max-width:280px;min-width:200px}
-.faces{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
-.faces .face{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:132px}
-.faces .face img{width:124px;height:124px;object-fit:cover;object-position:top center;border-radius:50%;
-  border:3px solid var(--gold);background:#1a1a1a;box-shadow:0 10px 24px -12px rgba(0,0,0,.9),0 0 0 4px rgba(255,210,30,.10)}
-.faces .face figcaption{font-size:14px;font-weight:700;color:#e7ebef}
-.faces .face .face-name{font-size:12.5px;color:var(--muted);text-align:center;line-height:1.25}
-@media(max-width:700px){.faces .face{width:96px}.faces .face img{width:90px;height:90px}}
+.pick-wrap{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;flex:1}
+.pick-wrap select{max-width:300px;min-width:220px;font-size:14px;padding:9px 12px}
+.faces{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.faces .face{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;width:186px}
+.faces .face img{width:178px;height:178px;object-fit:cover;object-position:top center;border-radius:50%;
+  border:4px solid var(--gold);background:#1a1a1a;
+  box-shadow:0 16px 34px -14px rgba(0,0,0,.95),0 0 0 6px rgba(255,210,30,.12)}
+.faces .face figcaption{font-size:19px;font-weight:900;color:#fff;letter-spacing:-.01em}
+.faces .face .face-name{font-size:14.5px;color:#c8cfd6;text-align:center;line-height:1.25;font-weight:600}
+@media(max-width:700px){.faces .face{width:120px}.faces .face img{width:114px;height:114px}
+  .faces .face figcaption{font-size:16px}.faces .face .face-name{font-size:12.5px}}
 .chart-card svg{width:100%;height:auto;display:block;overflow:visible}
 .chart-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .chart-head b{color:#fff;font-size:15px;white-space:nowrap}
 .statrow-3{grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1/-1}
+/* yhdistetty tilastolaatikko: rivi + kolme aikaväliä vierekkäin */
+.statbox .row.win-head strong{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.statbox .row.win-row strong{text-align:right;min-width:0}
+.statbox .row.win-row span{flex:1 1 auto;min-width:120px}
+.statbox .row.win-head span,.statbox .row.win-row{display:flex;gap:10px;align-items:baseline}
+.statbox .row.win-row > strong,.statbox .row.win-head > strong{flex:1 1 0;min-width:0;text-align:right}
+.statbox .row.win-row > strong{background:transparent}
+.statbox .row.win-row > strong.z-top{background:rgba(22,101,52,.55);box-shadow:inset 0 0 0 1px #1c6b38;border-radius:6px;padding:1px 6px}
+.statbox .row.win-row > strong.z-top10{background:rgba(74,222,128,.13);box-shadow:inset 0 0 0 1px #3f7a4e;border-radius:6px;padding:1px 6px}
+.statbox .row.win-row > strong.z-bottom10{background:rgba(248,113,113,.13);box-shadow:inset 0 0 0 1px #8a4444;border-radius:6px;padding:1px 6px}
+.statbox .row.win-row > strong.z-bottom{background:rgba(127,29,29,.55);box-shadow:inset 0 0 0 1px #7f1d1d;border-radius:6px;padding:1px 6px}
+.statbox .row.win-row > strong.z-top{color:#86efac}
+.statbox .row.win-row > strong.z-top10{color:#bbf7d0}
+.statbox .row.win-row > strong.z-bottom10{color:#fecdd3}
+.statbox .row.win-row > strong.z-bottom{color:#fecaca}
 /* statbox-rivien neliportainen sijoitusväritys */
 .statbox .row.z-top,.statbox .row.z-top:nth-child(odd){background:rgba(22,101,52,.55);box-shadow:inset 0 0 0 1px #1c6b38}
 .statbox .row.z-top strong{color:#86efac}
@@ -909,6 +987,12 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statbox .row.z-bottom10 strong{color:#fecdd3}
 @media(max-width:900px){.statrow-3{grid-template-columns:minmax(0,1fr)}}
 .more{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:700;text-decoration:none}
+.back-bar{display:flex;justify-content:flex-end;align-items:center;margin-top:6px}
+.more.back-right{margin-top:0;padding:7px 14px;border-radius:9px;font-size:13px;
+  border:1px solid #2b3540;background:rgba(255,255,255,.045);color:var(--gold);
+  transition:border-color .12s ease,background .12s ease,transform .12s ease}
+.more.back-right:hover{border-color:rgba(255,210,30,.6);background:rgba(255,210,30,.10);
+  color:#fff;transform:translateX(-2px)}
 a.player-link,a.match-link{text-decoration:none;font-weight:700;border-bottom:1px dashed rgba(255,210,30,.45)}
 a.player-link:hover,a.match-link:hover{color:#fff;border-bottom-color:var(--gold)}
 .cmp-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
@@ -1054,7 +1138,7 @@ function table(headers, rows) {
     const tr = el('tr');
     row.forEach(v => {
       const td = el('td');
-      if (v instanceof Node) td.append(v);
+      if (v && v.nodeType === 1) td.append(v);
       else td.textContent = v == null ? '—' : String(v);
       tr.append(td);
     });
@@ -1150,9 +1234,40 @@ function rankZone(values, value, higherIsBetter) {
   return '';
 }
 
-function statBox(title, items) {
+function statBox(title, items, opts) {
   const box = el('div', undefined, 'statbox');
   box.append(el('h4', title));
+  /* yhdistetty laatikko: yksi rivi ja useita aikavälejä vierekkäin */
+  if (opts && opts.windows && opts.windows.length) {
+    const names = opts.windows.map(w => w.title);
+    const head = el('div', undefined, 'row win-head');
+    head.append(el('span', ''));
+    names.forEach(t => head.append(el('strong', t)));
+    box.append(head);
+    const list = el('div', undefined, 'rows');
+    items.forEach(([label, values, zones]) => {
+      const r = el('div', undefined, 'row win-row');
+      r.append(el('span', label));
+      (values || []).forEach((value, i) => {
+        const b = el('strong');
+        if (value instanceof Node) b.append(value); else b.textContent = value == null ? '—' : String(value);
+        const zone = zones && zones[i];
+        if (zone) {
+          b.classList.add('z-' + zone);
+          b.title = {
+            top: 'Liigan 5 parhaan joukossa',
+            top10: 'Liigan sijojen 6–10 joukossa',
+            bottom10: 'Liigan sijojen 6–10 heikoimmassa päässä',
+            bottom: 'Liigan 5 heikoimman joukossa',
+          }[zone] || '';
+        }
+        r.append(b);
+      });
+      list.append(r);
+    });
+    box.append(list);
+    return box;
+  }
   const list = el('div', undefined, 'rows');
   items.forEach(([label, value, zone]) => {
     const r = el('div', undefined, 'row');
@@ -1193,6 +1308,14 @@ function secHead(breadcrumb, title, extra) {
 }
 
 /* ================= graafit ================= */
+/* ================= ottelupisteet =================
+   Liigan pisteytys: voitosta 3, jatkoaika-/voittolaukausvoitosta 2,
+   jatkoaika-/voittolaukaushäviöstä 1, varsinaisen ajan häviöstä 0. */
+function gamePoints(g) {
+  if (g.won) return (g.ending === 'RT' || !g.ending) ? 3 : 2;
+  return (g.ending === 'RT' || !g.ending) ? 0 : 1;
+}
+
 function lineChart({values, min, max, labels, color = GOLD, dots = true, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
                     yFmt = null, zeroLine = false}) {
@@ -1237,7 +1360,80 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, height 
     if (dots) svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: color}));
   });
   if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
-  (labels || []).forEach((t, i) => svg.append(svgEl('text', {x: x(i), y: H - 8, 'text-anchor': 'middle'}, t)));
+  (labels || []).forEach((t, i) => svg.append(svgEl('text',
+    {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
+  return svg;
+}
+
+/* Corsi +/− pylväsgraafi: nollaviiva keskellä, pylväät ylös (+) ja alas (−) */
+function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, yFmt = null, onPick = null}) {
+  const W = 640, H = height, L = 40, R = 14, T = 16, B = 32;
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
+  const w = W - L - R, h = H - T - B;
+  const n = Math.max(1, values.length);
+  const nums = values.filter(v => v != null);
+  const hiRaw = nums.length ? Math.max(...nums) : 0;
+  const loRaw = nums.length ? Math.min(...nums) : 0;
+  const span = Math.max(6, Math.abs(hiRaw), Math.abs(loRaw));
+  /* asteikko jaetaan korkeintaan kuuteen väliin, jotta tekstit eivät mene päällekkäin */
+  const rawStep = Math.max(4, span * 2) / 5;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(v => v >= rawStep) || 10 * mag;
+  const top = Math.ceil(Math.max(step, hiRaw) / step) * step;
+  const bot = -Math.ceil(Math.max(step, Math.abs(loRaw)) / step) * step;
+  const y = v => T + (top - v) / (top - bot) * h;
+  const bw = w / n;
+  const fmtY = yFmt || (v => nf(v, 0));
+  /* ruudukko + asteikko */
+  for (let v = bot; v <= top + 1e-9; v += step) {
+    const yy = y(v);
+    svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, class: 'grid'}));
+    svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, fmtY(v)));
+  }
+  svg.append(svgEl('line', {x1: L, y1: T, x2: L, y2: T + h, class: 'axis'}));
+  /* nollaviiva korostettuna */
+  const y0 = y(0);
+  svg.append(svgEl('line', {x1: L, y1: y0, x2: L + w, y2: y0, stroke: '#f2f2f2', 'stroke-width': 1.6,
+    'stroke-dasharray': '2 3', opacity: '.9'}));
+  /* pylväät: koko sarake on klikattava (myös nollan kohdalla) */
+  values.forEach((v, i) => {
+    if (v == null) return;
+    const x = L + bw * i + bw * 0.22;
+    const yy = Math.min(y0, y(v));
+    const bh = Math.max(1.5, Math.abs(y(v) - y0));
+    if (onPick) {
+      /* näkymätön osuma-alue koko sarakkeen korkeudelle, jotta klikkaus osuu helposti */
+      const hit = svgEl('rect', {x: L + bw * i, y: T, width: bw, height: h,
+        fill: 'transparent', class: 'bar-hit'});
+      hit.onclick = () => onPick(i);
+      const tip = svgEl('title', {});
+      tip.textContent = `${labels[i] || ''} · Corsi ${v >= 0 ? '+' : ''}${nf(v, 0)} · avaa ottelu`;
+      hit.append(tip);
+      svg.append(hit);
+    }
+    const bar = svgEl('rect', {x: x, y: yy, width: bw * 0.56, height: bh, rx: 2,
+      fill: v >= 0 ? color : badColor, opacity: v >= 0 ? '.9' : '.85'});
+    if (onPick) bar.setAttribute('class', 'bar');
+    svg.append(bar);
+  });
+  /* kumulatiivinen keskiarvo viivana */
+  const cum = cumulativeAvg(values);
+  const mean = cum.filter(c => c != null).slice(-1)[0];
+  if (mean != null) {
+    let ap = '', started = false;
+    cum.forEach((v, i) => {
+      if (v == null) return;
+      const xx = L + bw * i + bw * 0.5;
+      ap += (started ? ' L' : 'M') + xx.toFixed(1) + ' ' + y(v).toFixed(1);
+      started = true;
+    });
+    if (started) svg.append(svgEl('path', {d: ap, fill: 'none', stroke: '#e8e8e8', 'stroke-width': 1.8,
+      'stroke-dasharray': '6 4', opacity: '.95'}));
+    svg.append(svgEl('text', {x: L + w, y: y(mean) - 6, 'text-anchor': 'end', fill: '#e8e8e8',
+      style: 'font-size:10.5px;font-weight:700'}, `ka. ${nf(mean, 1)}`));
+  }
+  (labels || []).forEach((t, i) => svg.append(svgEl('text', {x: L + bw * i + bw * 0.5, y: H - 8,
+    'text-anchor': 'middle'}, t)));
   return svg;
 }
 
@@ -1297,7 +1493,8 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     }
     svg.append(svgEl('line', {x1: L + w, y1: T, x2: L + w, y2: T + h, class: 'axis'}));
   }
-  labels.forEach((t, i) => svg.append(svgEl('text', {x: x(i), y: H - 8, 'text-anchor': 'middle'}, t)));
+  labels.forEach((t, i) => svg.append(svgEl('text',
+    {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
   return svg;
 }
 
@@ -1353,10 +1550,46 @@ function bars(items) {
   return box;
 }
 
+/* eräkohtaiset laukaukset: kaksi pylvästä per erä (KalPa kulta, vastustaja harmaa) */
+function periodBars(periods, opts) {
+  const o = opts || {};
+  const W = 640, H = o.height || 200, L = 34, R = 12, T = 16, B = 34;
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
+  const w = W - L - R, h = H - T - B;
+  const n = Math.max(1, periods.length);
+  const maxV = Math.max(1, ...periods.flatMap(p => [p.shots || 0, p.shotsAgainst || 0]));
+  const step = maxV <= 10 ? 2 : maxV <= 20 ? 5 : 10;
+  const top = Math.ceil(maxV / step) * step;
+  const y = v => T + (top - v) / top * h;
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    const yy = y(v);
+    svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, class: 'grid'}));
+    svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, nf(v, 0)));
+  }
+  svg.append(svgEl('line', {x1: L, y1: T, x2: L, y2: T + h, class: 'axis'}));
+  const gw = w / n;
+  periods.forEach((p, i) => {
+    const bw = gw * 0.26;
+    const base = L + gw * i + gw * 0.5;
+    [[p.shots, GOLD, -1], [p.shotsAgainst, '#8d99a6', 1]].forEach(([v, color, dir]) => {
+      if (v == null) return;
+      const bh = Math.max(1.5, h * (v / top));
+      const x = dir < 0 ? base - bw - 2 : base + 2;
+      svg.append(svgEl('rect', {x, y: T + h - bh, width: bw, height: bh, rx: 2, fill: color, opacity: '.92'}));
+      svg.append(svgEl('text', {x: x + bw / 2, y: T + h - bh - 5, 'text-anchor': 'middle',
+        fill: color, style: 'font-size:11px;font-weight:800'}, nf(v, 0)));
+    });
+    svg.append(svgEl('text', {x: base, y: H - 10, 'text-anchor': 'middle'},
+      p.n >= 4 ? 'JA' : `${p.n}. erä`));
+  });
+  return svg;
+}
+
 function radar(items, compare, opts) {
   const o = opts || {};
   const S = o.size || 380, R = o.radius || 100, n = items.length;
   const cx = S / 2, cy = S / 2 + 4;
+  const fs1 = o.labelSize || 15, fs2 = o.valueSize || 15, dot = o.dot || 3.2;
   const svg = svgEl('svg', {viewBox: `0 0 ${S} ${S}`, class: 'chart radar-chart',
     style: `max-width:100%;width:${S}px;margin:auto;display:block`});
   const pt = (i, frac) => {
@@ -1382,24 +1615,24 @@ function radar(items, compare, opts) {
   /* kärkipisteet */
   items.forEach((it, i) => {
     const [x, y] = pt(i, Math.max(0.05, Math.min(1, it.value)));
-    svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 3.2, fill: GOLD}));
+    svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: dot, fill: GOLD}));
   });
   if (compare && compare.length === n) {
     compare.forEach((v, i) => {
       const [x, y] = pt(i, Math.max(0.05, Math.min(1, v)));
-      svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 2.8, fill: '#ff3b30'}));
+      svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: dot - 0.4, fill: '#ff3b30'}));
     });
   }
   /* akselien nimet: nimi ja arvo omalla rivillä, kauempana kehästä */
   items.forEach((it, i) => {
-    const [x, y] = pt(i, 1.24);
+    const [x, y] = pt(i, o.labelDist || 1.24);
     const anchor = x < cx - 6 ? 'end' : x > cx + 6 ? 'start' : 'middle';
     const t = svgEl('text', {x: x.toFixed(1), y: (y + 3).toFixed(1), 'text-anchor': anchor,
-      style: 'font-size:12.5px;font-weight:700;fill:#d5d9dc'}, it.label);
+      style: `font-size:${fs1}px;font-weight:700;fill:#d5d9dc`}, it.label);
     svg.append(t);
     if (it.text != null) {
       svg.append(svgEl('text', {x: x.toFixed(1), y: (y + 16).toFixed(1), 'text-anchor': anchor,
-        style: 'font-size:12.5px;font-weight:800;fill:' + GOLD}, it.text));
+        style: `font-size:${fs2}px;font-weight:800;fill:` + GOLD}, it.text));
     }
   });
   return svg;
@@ -1489,10 +1722,19 @@ function shotMapCard(scopeLabel, opts) {
   const headCtrl = el('div', undefined, 'cardhead-ctrl');
   headCtrl.append(stat);
 
-  /* koti / vieras -valikko */
+  /* otteluvalikko: koko kausi, kotipelit, vieraspelit tai yksittäinen ottelu */
   const venueSel = el('select');
-  [['all', 'Kaikki ottelut'], ['home', 'Kotipelit'], ['away', 'Vieraspelit']]
+  venueSel.id = 'shotGamePick';
+  [['all', 'Koko kausi · kaikki ottelut'], ['home', 'Vain kotipelit'], ['away', 'Vain vieraspelit']]
     .forEach(([v, t]) => { const op = el('option', t); op.value = v; venueSel.append(op); });
+  const og = el('optgroup');
+  og.label = 'Yksittäinen ottelu';
+  games.forEach(g => {
+    const op = el('option', `${g.long} · ${g.opponent} · ${g.goalsFor}–${g.goalsAgainst}`);
+    op.value = 'g:' + g.id;
+    og.append(op);
+  });
+  venueSel.append(og);
   headCtrl.append(venueSel);
   head.append(headCtrl);
   card.append(head);
@@ -1503,9 +1745,20 @@ function shotMapCard(scopeLabel, opts) {
   let heatOn = true;
   const paint = () => {
     let arr = games;
-    if (venueSel.value === 'home') arr = games.filter(g => g.side === 'Koti');
-    else if (venueSel.value === 'away') arr = games.filter(g => g.side === 'Vieras');
-    if (window_ !== 'kaikki') arr = arr.slice(0, Number(window_));
+    /* valittu arvo: selain antaa select.value, mutta varmistetaan myös valittu optio */
+    const selOpt = venueSel.selectedOptions && venueSel.selectedOptions[0];
+    const pickVal = String((selOpt && selOpt.value) || venueSel.value || 'all');
+    const oneGame = pickVal.startsWith('g:');
+    if (oneGame) {
+      /* yksittäinen ottelu: otteluikkuna ja koti/vieras eivät rajaa */
+      const gid = pickVal.slice(2);
+      arr = games.filter(g => String(g.id) === gid);
+    } else if (pickVal === 'home') {
+      arr = games.filter(g => g.side === 'Koti');
+    } else if (pickVal === 'away') {
+      arr = games.filter(g => g.side === 'Vieras');
+    }
+    if (!oneGame && window_ !== 'kaikki') arr = arr.slice(0, Number(window_));
     const all = shotsOf(arr, {teamId: o.teamId, player: o.player});
     const pts = all.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
     rinkBox.replaceChildren(rink(pts, {kinds, noHeat: !heatOn}));
@@ -1522,7 +1775,9 @@ function shotMapCard(scopeLabel, opts) {
     const av = pts.filter(p => p.sit === 'ShorthandedShot').length;
     if (yv) parts.push(`YV ${yv}`);
     if (av) parts.push(`AV ${av}`);
-    stat.textContent = `${parts.join(' · ')} · ${arr.length} ottelua`;
+    stat.textContent = oneGame && arr[0]
+      ? `${parts.join(' · ')} · ${arr[0].long} · ${arr[0].opponent}`
+      : `${parts.join(' · ')} · ${arr.length} ottelua`;
   };
   const chips = chipGroup([['kaikki', 'Kaikki'], ['10', '10 ottelua'], ['5', '5 ottelua']], (win) => {
     window_ = win;
@@ -1536,6 +1791,7 @@ function shotMapCard(scopeLabel, opts) {
   });
   card.append(rinkBox, chips, legend);
   venueSel.addEventListener('change', paint);
+  venueSel.onchange = paint;
   card.append(el('p', 'Lähde: liiga.fi kaukalokartat – jokaisen laukauksen sijainti, laukaisija ja blokkaaja.', 'note'));
   paint();
   return card;
@@ -1613,39 +1869,143 @@ const TEAM_AVG = (() => {
 
 /* Liigan keskiarvo tutkaprofiilin vertailuviivaksi.
    Pisteet ja laukaus-%: joukkueiden kausiluvut liiga.fi standings -datasta.
-   CF% ja 5v5 CF%: liigan laukauskarttadatasta (jokainen laukausyritys
-   puolustavan joukkueen näkökulmasta laskettuna).
-   m/min ja Syöttö-%: liigan standings ei anna näitä lainkaan, joten arvo on "—"
-   (ei keksittyä vertailua). */
+   CF% ja 5v5 CF%: lasketaan liigan laukauskarttadatasta jokaisen joukkueen
+   puolustavan joukkueen näkökulmasta (maalit lasketaan mukaan laukausyrityksiin).
+   m/min ja Syöttö-%: liigan standings ei anna näitä lainkaan, joten arvo on "—". */
 const LEAGUE = (() => {
   const lg = DATA.league || {};
-  const out = {pointsPerGame: lg.pointsPerGame, shotPct: null,
+  const out = {pointsPerGame: lg.pointsPerGame, shotPct: lg.shotPct != null ? lg.shotPct : null,
     corsiPct: null, corsiEvPct: null, rate: null, passPct: null,
     teams: lg.teams || null, teamsInShots: 0};
-  /* joukkuekohtaiset laukausyritykset liigan datasta */
+  /* Liigan keskiarvo pelaajamittareille, joita joukkueiden kausitilastot eivät anna.
+     Lasketaan liigan laukauskarttadatasta ottelukohtaisesti, molemmat joukkueet
+     samasta ottelusta (näin jokaisella otteluparilla on sama paino):
+       CF%     = 100 × omat laukausyritykset / (omat + vastustajan yritykset)
+       5v5 CF% = sama, mutta vain 5v5-tilanteet
+       Laukaus-% = maalit / laukaukset (5v5) */
   const all = (DATA.games || []).reduce((acc, g) => acc.concat(g.shots_xy || []), []);
   if (all.length) {
-    const ids = [...new Set(all.map(s => String(s.team)))];
+    const byGame = new Map();
+    (DATA.games || []).forEach(g => byGame.set(String(g.id), g.shots_xy || []));
     const corsi = [], ev = [];
-    ids.forEach(id => {
-      const own = all.filter(s => String(s.team) === id);
-      const opp = all.filter(s => String(s.team) !== id);
-      const n = own.length, m = opp.length;
-      if (n + m) corsi.push(100 * n / (n + m));
-      const ownEv = own.filter(s => (s.sit || 'EvenStrengthShot') === 'EvenStrengthShot').length;
-      const oppEv = opp.filter(s => (s.sit || 'EvenStrengthShot') === 'EvenStrengthShot').length;
+    byGame.forEach(sh => {
+      if (!sh.length) return;
+      const ids = [...new Set(sh.map(s => String(s.team)))];
+      if (ids.length < 2) return;
+      const a = ids[0], b = ids[1];
+      const own = sh.filter(s => String(s.team) === a).length;
+      const opp = sh.filter(s => String(s.team) === b).length;
+      if (own + opp) corsi.push(100 * own / (own + opp));
+      const ownEv = sh.filter(s => String(s.team) === a && (s.sit || 'EvenStrengthShot') === 'EvenStrengthShot').length;
+      const oppEv = sh.filter(s => String(s.team) === b && (s.sit || 'EvenStrengthShot') === 'EvenStrengthShot').length;
       if (ownEv + oppEv) ev.push(100 * ownEv / (ownEv + oppEv));
     });
     const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     out.corsiPct = mean(corsi);
     out.corsiEvPct = mean(ev);
-    out.teamsInShots = ids.length;
-    /* laukaus-%: maalit / laukausyritykset liigan laukausdatasta */
-    const goals = all.filter(s => s.e === 'GOAL').length;
-    if (all.length) out.shotPct = 100 * goals / all.length;
+    out.gamesInShots = corsi.length;
   }
   return out;
 })();
+
+/* Tutkavertailu: usean pelaajan tutkaprofiilit samaan kuvaan.
+   Akselit ovat samat kuin pelaajakortin tutkassa ja vertailuviiva on liigan
+   keskiarvo (punainen katkoviiva). Kaikki arvot normalisoidaan samalla asteikolla. */
+const RADAR_AXES = [
+  ['pointsPerGame', 'Pisteet', 0, 1.5],
+  ['rate', 'm/min', 180, 320],
+  ['corsiPct', 'CF%', 30, 70],
+  ['corsiEvPct', '5v5 CF%', 30, 70],
+  ['passPct', 'Syöttö-%', 60, 95],
+  ['shotPct', 'Laukaus-%', 0, 30],
+];
+const radarNorm = (v, lo, hi) => v == null ? null : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+const radarFmt = (k, v) => {
+  if (v == null) return '—';
+  if (k === 'pointsPerGame') return nf(v, 2);
+  if (k === 'rate') return nf(v, 0);
+  return pct(v);
+};
+/* pelaajan arvot valitulta aikaväliltä */
+function radarValuesFor(p, scope, m) {
+  const v = (m && m.get(p.key)) || {};
+  const n = scope.length || 0;
+  const ice = v.ice || 0, distance = v.distance || 0;
+  return {
+    pointsPerGame: n ? (v.points || 0) / n : null,
+    rate: ice ? 60 * distance / ice : null,
+    corsiPct: v.corsiPct,
+    corsiEvPct: v.corsiEvPct,
+    passPct: v.passPct,
+    shotPct: v.shots ? 100 * (v.goals || 0) / v.shots : null,
+  };
+}
+/* tutkan arvot pelaajan otteluriveistä (valittu aikaväli).
+   Keskiarvot lasketaan vain niistä otteluista, joissa arvo on olemassa. */
+function radarFromRows(rows) {
+  const list = rows || [];
+  const meanOf = key => {
+    const vals = list.map(r => r[key]).filter(v => v != null && !Number.isNaN(v));
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  };
+  const goals = list.reduce((a, r) => a + (r.goals || 0), 0);
+  const shots = list.reduce((a, r) => a + (r.shots || 0), 0);
+  const ice = list.reduce((a, r) => a + (r.ice || 0), 0);
+  const distance = list.reduce((a, r) => a + (r.distance || 0), 0);
+  const points = list.reduce((a, r) => a + (r.points != null ? r.points : (r.goals || 0) + (r.assists || 0)), 0);
+  return {
+    pointsPerGame: list.length ? points / list.length : null,
+    rate: ice ? 60 * distance / ice : null,
+    corsiPct: meanOf('corsiPct'),
+    corsiEvPct: meanOf('corsiEvPct'),
+    passPct: meanOf('passPct'),
+    shotPct: shots ? 100 * goals / shots : null,
+  };
+}
+
+/* tutka usealle pelaajalle: series = [{name, color, values}] */
+function compareRadar(series, opts) {
+  const o = opts || {};
+  const S = o.size || 620, R = o.radius || 168, n = RADAR_AXES.length;
+  const cx = S / 2, cy = S / 2 + 4;
+  const svg = svgEl('svg', {viewBox: `0 0 ${S} ${S}`, class: 'chart radar-chart',
+    style: `max-width:100%;width:${S}px;margin:auto;display:block`});
+  const pt = (i, frac) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+    return [cx + Math.cos(a) * R * frac, cy + Math.sin(a) * R * frac];
+  };
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    svg.append(svgEl('polygon', {
+      points: RADAR_AXES.map((_, i) => pt(i, f).map(v => v.toFixed(1)).join(',')).join(' '),
+      fill: 'none', stroke: '#2e2e2e'}));
+  });
+  RADAR_AXES.forEach((_, i) => {
+    const [x, y] = pt(i, 1);
+    svg.append(svgEl('line', {x1: cx, y1: cy, x2: x, y2: y, stroke: '#2e2e2e'}));
+  });
+  /* pelaajat */
+  series.forEach(sr => {
+    const pts = RADAR_AXES.map(([k, , lo, hi], i) => {
+      const v = radarNorm(sr.values[k], lo, hi);
+      return pt(i, Math.max(0.05, v == null ? 0.05 : v)).map(x => x.toFixed(1)).join(',');
+    }).join(' ');
+    svg.append(svgEl('polygon', {points: pts, fill: sr.color + '2e', stroke: sr.color,
+      'stroke-width': 2.6}));
+    RADAR_AXES.forEach(([k, , lo, hi], i) => {
+      const v = radarNorm(sr.values[k], lo, hi);
+      const [x, y] = pt(i, Math.max(0.05, v == null ? 0.05 : v));
+      svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 4, fill: sr.color}));
+    });
+  });
+  /* akselien nimet */
+  RADAR_AXES.forEach(([k, label, lo, hi], i) => {
+    const [x, y] = pt(i, 1.2);
+    const anchor = x < cx - 6 ? 'end' : x > cx + 6 ? 'start' : 'middle';
+    svg.append(svgEl('text', {x: x.toFixed(1), y: (y + 3).toFixed(1), 'text-anchor': anchor,
+      style: 'font-size:15px;font-weight:700;fill:#d5d9dc'}, label));
+  });
+  return svg;
+}
 
 const playerByKey = new Map(playerList.map(p => [p.key, p]));
 const filteredBy = f => byDate.filter(g => f === 'all' || (f === 'home' ? g.side === 'Koti' : g.side === 'Vieras'));
@@ -1663,16 +2023,43 @@ const goTo = (hash, state) => {
 };
 
 /* ================= pelaajanäkymä (Pelaajat-välilehti) ================= */
+/* ================= tutkaprofiilin selitys =================
+   Sama infoteksti sekä pelaajakortissa että Vertailut-välilehdellä. */
+function radarInfoBox() {
+  const box = el('div', undefined, 'info-box');
+  box.append(el('span', 'Mikä tutkaprofiili on?', 'info-title'));
+  const p1 = el('div');
+  p1.textContent = 'Tutkaprofiili on kuusikulmio, joka näyttää pelaajan vahvuudet yhdellä silmäyksellä. '
+    + 'Mitä kauempana kärki on keskustasta, sitä parempi pelaaja on kyseisessä asiassa.';
+  const ul = el('ul');
+  const li = t => { const x = el('li'); x.textContent = t; ul.append(x); };
+  li('Pisteet – pisteet ottelua kohti');
+  li('m/min – luistelumatka minuutissa (luisteluvauhti)');
+  li('CF% – laukausyritysten osuus kaikista kentällä olleista yrityksistä');
+  li('5v5 CF% – sama, mutta vain tasavajaalla');
+  li('Syöttö-% – onnistuneet syötöt kaikista syötöistä');
+  li('Laukaus-% – maalit laukauksista');
+  box.append(p1, ul);
+  const p2 = el('div');
+  p2.style.marginTop = '6px';
+  p2.textContent = 'Jokainen akseli skaalataan kiinteälle asteikolle, joten muoto kertoo suunnan ja '
+    + 'koko kertoo tason. Vertailu on mielekäs saman pelipaikan pelaajien kesken.';
+  box.append(p2);
+  return box;
+}
+
 function renderPlayerProfile(root, key) {
   root.replaceChildren();
   const p = playerByKey.get(key) || playerList[0];
   if (!p) { root.append(el('p', 'Ei pelaajadataa.', 'empty')); return; }
 
-  /* paluupolku */
-  const back = el('a', '← Pelaajat', 'more');
+  /* paluupolku oikeaan reunaan */
+  const backBar = el('div', undefined, 'back-bar');
+  const back = el('a', '← Pelaajat', 'more back-right');
   back.href = '#pelaajat';
   back.onclick = e => { e.preventDefault(); goTo('#pelaajat'); };
-  root.append(back);
+  backBar.append(back);
+  root.append(backBar);
 
   /* rivi 1: pelaajakortti + tutkaprofiili oikeassa yläkulmassa */
   const grid = el('div', undefined, 'grid grid-profile');
@@ -1682,19 +2069,11 @@ function renderPlayerProfile(root, key) {
   grid.append(left, right);
   root.append(grid);
 
-  /* rivi 2: laukauskartta + ottelukohtaiset + Top5/Bottom5 */
-  const lower = el('div', undefined, 'grid');
-  lower.style.marginTop = '14px';
-  const lowerLeft = el('div', undefined, 'stack');
-  const lowerRight = el('div', undefined, 'stack');
-  lower.append(lowerLeft, lowerRight);
-  root.append(lower);
-
   /* pelaajakortti */
-  const hero = el('div', undefined, 'card');
+  const heroCard = el('div', undefined, 'card');
   const head = el('div', undefined, 'cardhead');
   head.append(el('h2', `#${p.jersey} ${p.first ? p.first + ' ' : ''}${p.name}`));
-  hero.append(head);
+  heroCard.append(head);
   const heroBody = el('div', undefined, 'hero');
   const photoBox = el('div', undefined, 'hero-photo');
   if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; photoBox.append(img); }
@@ -1733,8 +2112,8 @@ function renderPlayerProfile(root, key) {
   if (p.corsiEvPct != null) rows.append(zoneRow('5v5 CF%', pct(p.corsiEvPct), 'corsiEvPct'));
   info.append(rows);
   heroBody.append(photoBox, info);
-  hero.append(heroBody);
-  left.append(hero);
+  heroCard.append(heroBody);
+  left.append(heroCard);
 
   /* tutkaprofiili */
   const radarCard = el('div', undefined, 'card');
@@ -1759,8 +2138,9 @@ function renderPlayerProfile(root, key) {
   radarCard.append(radar(
     AXES.map(([k, label, lo, hi]) => ({label, value: norm(axisValue(p, k), lo, hi),
       text: fmtAxis(k, axisValue(p, k))})),
-    AXES.map(([k, , lo, hi]) => norm(axisValue(LEAGUE, k), lo, hi)),
-    {size: 440, radius: 112}));
+    null,
+    {size: 600, radius: 160, labelSize: 16, valueSize: 16, dot: 4.2, labelDist: 1.2}));
+  radarCard.append(radarInfoBox());
   /* selite: pelaaja vs liigan keskiarvo */
   const radarLegend = el('div', undefined, 'legend-line');
   const lg = (color, text, dashed) => {
@@ -1771,13 +2151,13 @@ function renderPlayerProfile(root, key) {
     sp.append(line, document.createTextNode(' ' + text));
     return sp;
   };
-  radarLegend.append(lg(GOLD, p.name), lg('#ff3b30', 'Liigan ka.', true));
+  radarLegend.append(lg(GOLD, p.name));
   radarCard.append(radarLegend);
   right.append(radarCard);
 
-  /* laukauskartta: sama interaktiivinen kortti kuin joukkuesivulla
-     (suodattimet: laukauslaji, 5v5/YV/AV, lämpö, koti/vieras, otteluikkuna) */
-  lowerLeft.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
+  /* laukauskartta tutkaprofiilin alla: sama interaktiivinen kortti kuin
+     joukkuesivulla (laukauslaji, 5v5/YV/AV, lämpö, koti/vieras, otteluikkuna) */
+  right.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
 
   /* ottelukohtaiset rivit */
   const rowsCard = el('div', undefined, 'card');
@@ -1851,7 +2231,13 @@ function renderPlayerProfile(root, key) {
     item('Syötöt (kpl)', x.passes ?? '—');
     item('Syöttö-%', pct(x.passPct));
     item('xG', nf(x.xg, 2));
-    item('Paineen alla %', pct(x.pressurePct));
+    /* paineen alla -syöttöprosentti: näytetään otos (kpl) ja merkitään pieni otos */
+    item('Paineen alla %', x.pressurePct == null ? '—'
+      : `${pct(x.pressurePct)}${x.pressureN ? ` (${x.pressureOk ?? 0}/${x.pressureN})` : ''}`
+        + (x.pressureN != null && x.pressureN < 5 ? ' · pieni otos' : ''));
+    item('Korkea paine %', x.highPressurePct == null ? '—'
+      : `${pct(x.highPressurePct)}${x.highPressureN ? ` (${x.highPressureN} syöttöä)` : ''}`
+        + (x.highPressureN != null && x.highPressureN < 5 ? ' · pieni otos' : ''));
     box.append(grid);
 
     /* ottelun joukkueluvut samasta pelistä */
@@ -1860,46 +2246,19 @@ function renderPlayerProfile(root, key) {
       + ` · kiekonhallinta ${pct(g.possession)}`, 'detail-sub'));
     box.append(team);
 
-    /* siirry ottelun koko analyysiin */
-    const openBtn = el('button', 'Avaa ottelu: kaikki pelaajat →', 'btn-open');
-    openBtn.type = 'button';
-    openBtn.onclick = () => goTo('ottelut', {game: g.id});
-    box.append(openBtn);
-
     detailBox.append(box);
   };
   gameSel.addEventListener('change', paintGameDetail);
+  gameSel.onchange = paintGameDetail;
   paintGameDetail();
 
-  lowerLeft.append(rowsCard);
+  /* ottelukohtaiset tilastot kuvakortin alle, koko kortin levyisenä */
+  heroCard.append(rowsCard);
 
-  /* Top 5 / Bottom 5 -valikko */
-  const rankCard = el('div', undefined, 'card');
-  const rankHead = el('div', undefined, 'cardhead');
-  rankHead.append(el('h2', 'Top 5 / Bottom 5'));
-  rankCard.append(rankHead);
-  const pick = el('select');
-  [['pm', '+/−'], ['points', 'Pisteet'], ['goals', 'Maalit'], ['assists', 'Syötöt'], ['rate', 'm/min'],
-   ['shots', 'Laukaukset'], ['ice', 'Peliaika'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'CF%'],
-   ['corsiEvPct', '5v5 CF%']]
-    .forEach(([k, t]) => { const o = el('option', t); o.value = k; pick.append(o); });
-  rankHead.append(pick);
-  const rankBody = el('div', undefined, 'rankgrid');
-  rankCard.append(rankBody);
-  const paintRank = () => {
-    rankBody.replaceChildren();
-    const k = pick.value;
-    const items = playerList.map(x => ({name: `#${x.jersey} ${x.name}`, [k]: x[k]}));
-    rankBody.append(topBottom(items, k, pick.options[pick.selectedIndex].textContent,
-      ['pm', 'points', 'goals', 'assists', 'shots'].includes(k)));
-  };
-  pick.addEventListener('change', paintRank);
-  paintRank();
-  lowerRight.append(rankCard);
 }
 
 /* ================= pelaajat-välilehti ================= */
-function teamStatsBlock(arr, title) {
+function teamStatsBlock(arr, title, opts) {
   const n = arr.length;
   const shots = sum(arr.map(g => g.shots || 0));
   const goals = sum(arr.map(g => g.goalsFor || 0));
@@ -1926,7 +2285,46 @@ function teamStatsBlock(arr, title) {
     ['CF%', pct(cfPct)],
     ['Corsi For / Against', `${nf(avg(arr.map(g => g.corsiFor)), 0)}–${nf(avg(arr.map(g => g.corsiAgainst)), 0)}`],
     ['5v5 CF%', pct(evCfPct)],
-  ]);
+  ], opts);
+}
+
+/* Kolme aikaväliä samassa laatikossa: samat pelaajat, eri ikkuna.
+   Arvot ovat taulukossa samassa järjestyksessä kuin teamStatsBlockin rivit. */
+function teamStatsMerged(arrs, titles) {
+  const rows = arrs.map(a => {
+    const n = a.length;
+    const shots = sum(a.map(g => g.shots || 0));
+    const goals = sum(a.map(g => g.goalsFor || 0));
+    const against = sum(a.map(g => g.goalsAgainst || 0));
+    const gpg = n ? goals / n : null;
+    const apg = n ? against / n : null;
+    return {
+      n,
+      record: `${a.filter(g => g.won).length}–${a.filter(g => !g.won).length}`,
+      goals: `${goals}–${against}`,
+      gpg: nf(gpg), gpgZone: rankZone(leagueRate('goals_per_game', true), gpg, true),
+      apg: nf(apg), apgZone: rankZone(leagueRate('against_per_game', true), apg, false),
+      shPct: shots ? nf(100 * goals / shots, 1) + ' %' : '—',
+      possession: pct(avg(a.map(g => g.possession))),
+      rate: nf(teamRate(a)),
+      cf: pct(avg(a.map(g => g.corsiPct))),
+      corsi: `${nf(avg(a.map(g => g.corsiFor)), 0)}–${nf(avg(a.map(g => g.corsiAgainst)), 0)}`,
+      evCf: pct(avg(a.map(g => g.corsiEvPct))),
+    };
+  });
+  return statBox('Joukkueen tilastot', [
+    ['Otteluita', rows.map(r => r.n)],
+    ['Voitot–tappiot', rows.map(r => r.record)],
+    ['Maalit', rows.map(r => r.goals)],
+    ['Maalit / ottelu', rows.map(r => r.gpg), rows.map(r => r.gpgZone)],
+    ['Päästetyt / ottelu', rows.map(r => r.apg), rows.map(r => r.apgZone)],
+    ['Laukaus-%', rows.map(r => r.shPct)],
+    ['Kiekonhallinta', rows.map(r => r.possession)],
+    ['m/min', rows.map(r => r.rate)],
+    ['CF%', rows.map(r => r.cf)],
+    ['Corsi For / Against', rows.map(r => r.corsi)],
+    ['5v5 CF%', rows.map(r => r.evCf)],
+  ], {windows: titles.map(t => ({title: t}))});
 }
 
 function renderHome() {
@@ -1981,9 +2379,9 @@ function renderHome() {
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; winSel.append(o); });
   const metricSel = el('select');
   metricSel.id = 'graphMetric';
-  [['rate', 'Luisteluteho (m/min)'], ['possession', 'Kiekonhallinta (%)'],
+  [['kaikki', 'Kaikki käyrät'], ['rate', 'Luisteluteho (m/min)'], ['possession', 'Kiekonhallinta (%)'],
    ['shots', 'Laukaukset'], ['goals', 'Maalit ja päästetyt maalit'], ['faceoff', 'Aloitusvoitot (%)'],
-   ['pp', 'Ylivoima'], ['form', 'Voitot ja tappiot'],
+   ['pp', 'Ylivoima'], ['form', 'Ottelupisteet'],
    ['corsi', 'CF% ja 5v5 CF%'], ['corsiDiff', 'Corsi +/−']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; metricSel.append(o); });
   const ctrl = el('div', undefined, 'cardhead-ctrl');
@@ -2018,24 +2416,33 @@ function renderHome() {
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
       lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels, color: GOOD, height: 210,
         yFmt: v => nf(v, 0)}), {value: pct(avg(arr.map(g => g.faceoffPct)))})]);
-    cards.push(['pp', chartCard('Ylivoima ja alivoima',
+    cards.push(['pp', chartCard('Ylivoima ja alivoima (kpl / ottelu)',
       multiLineChart({labels, min: 0, max: Math.max(3, ...arr.map(g => Math.max(g.pp || 0, g.sh || 0))),
-        series: [{name: 'YV', values: arr.map(g => g.pp), color: GOLD},
-                 {name: 'AV', values: arr.map(g => g.sh), color: COLD}], height: 210}),
-      {legend: legendLine([{name: 'Ylivoima', color: GOLD}, {name: 'Alivoima', color: COLD}])})]);
+        series: [{name: 'YV', values: arr.map(g => g.pp), color: GOLD, avg: true},
+                 {name: 'AV', values: arr.map(g => g.sh), color: COLD, avg: true}], height: 210}),
+      {legend: legendLine([{name: 'Ylivoima', color: GOLD},
+                           {name: 'Ylivoima (kum. ka.)', color: GOLD, dashed: true},
+                           {name: 'Alivoima', color: COLD},
+                           {name: 'Alivoima (kum. ka.)', color: COLD, dashed: true}])})]);
     cards.push(['corsi', chartCard('CF% ja 5v5 CF%',
       multiLineChart({labels, min: 0, max: 100,
         series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
                  {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#ff9f43', avg: true}], height: 210}),
       {legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}])})]);
-    cards.push(['corsiDiff', chartCard('Corsi +/− (omat − vastustajan yritykset)',
-      lineChart({values: arr.map(g => g.corsiDiff), min: Math.min(-20, ...arr.map(g => g.corsiDiff || 0)),
-        max: Math.max(20, ...arr.map(g => g.corsiDiff || 0)), labels, color: GOOD, height: 210,
-        zeroLine: true, yFmt: v => nf(v, 0)}), {value: signed(avg(arr.map(g => g.corsiDiff)), 1)})]);
-    cards.push(['form', chartCard('Voitot ja tappiot (3 = voitto)',
-      lineChart({values: arr.map(g => g.won ? 3 : 0), min: 0, max: 3, labels, color: GOLD, height: 210,
+    cards.push(['corsiDiff', chartCard('Corsi +/− (kpl, omat − vastustajan yritykset)',
+      corsiBars({values: arr.map(g => g.corsiDiff), labels, height: 210,
+        onPick: i => goTo('ottelut', {game: arr[i].id})}),
+      {value: signed(avg(arr.map(g => g.corsiDiff)), 1),
+       legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
+                           {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])})]);
+    cards.push(['form', chartCard('Ottelupisteet (3 = varsinaisen ajan voitto)',
+      lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels, color: GOLD, height: 210,
         avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0)}),
-      {value: `${arr.filter(g => g.won).length}–${arr.filter(g => !g.won).length}`})]);
+      {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} p · ${arr.filter(g => g.won).length}–${arr.filter(g => !g.won).length}`,
+       legend: legendLine([{name: '3 = RT-voitto', color: GOLD},
+                           {name: '2 = JA/VL-voitto', color: GOLD},
+                           {name: '1 = JA/VL-tappio', color: BAD},
+                           {name: '0 = RT-tappio', color: BAD}])})]);
     return cards;
   };
 
@@ -2046,17 +2453,22 @@ function renderHome() {
     const metric = metricSel.value;
     const cards = buildCharts(arr);
     graphBody.replaceChildren();
-    cards.filter(([k]) => k === metric).forEach(([, node]) => graphBody.append(node));
+    if (metric === 'kaikki') {
+      /* oletus: kaikki käyrät näkyvissä */
+      const wrap = el('div', undefined, 'chart-stack-all');
+      cards.forEach(([, node]) => wrap.append(node));
+      graphBody.append(wrap);
+    } else {
+      cards.filter(([k]) => k === metric).forEach(([, node]) => graphBody.append(node));
+    }
     statsWrap.replaceChildren();
-    const statsRow = el('div', undefined, 'statrow statrow-3');
-    statsRow.append(teamStatsBlock(games, 'Koko kausi'), teamStatsBlock(games.slice(0, 10), 'Viimeiset 10'),
-      teamStatsBlock(games.slice(0, 5), 'Viimeiset 5'));
-    statsWrap.append(statsRow);
+    statsWrap.append(teamStatsMerged([games, games.slice(0, 10), games.slice(0, 5)],
+      ['Koko kausi', 'Viimeiset 10', 'Viimeiset 5']));
   };
   winSel.children[0].selected = true;
   metricSel.children[0].selected = true;
   winSel.value = 'kaikki';
-  metricSel.value = 'rate';
+  metricSel.value = 'kaikki';
   winSel.addEventListener('change', paintGraphs);
   metricSel.addEventListener('change', paintGraphs);
   graphCard.append(ghead, graphBody, statsWrap);
@@ -2210,6 +2622,23 @@ function matchDetail(g) {
   box.append(head);
   if (g.error) box.append(el('p', g.error, 'note'));
 
+  /* eräkohtaiset laukaukset: oma kortti, jotta erät näkyvät numeroina ja pylväinä */
+  if (g.periods && g.periods.length) {
+    const pcard = el('div', undefined, 'chart-card');
+    pcard.style.margin = '10px 0 12px';
+    const phead = el('div', undefined, 'chart-head');
+    phead.append(el('h3', 'Laukaukset erä erältä'));
+    phead.append(el('small', `yhteensä ${g.shots ?? '—'} – ${g.shotsAgainst ?? '—'}`, 'note'));
+    pcard.append(phead);
+    pcard.append(periodBars(g.periods, {height: 200}));
+    pcard.append(legendLine([{name: 'KalPa', color: GOLD}, {name: g.opponent || 'Vastustaja', color: '#8d99a6'}]));
+    /* erätaulukko: laukaukset ja maalit erä erältä */
+    pcard.append(table(['Erä', 'Laukaukset', 'Vastustajan laukaukset', 'Maalit', 'Päästetyt'],
+      g.periods.map(p => [p.n >= 4 ? 'Jatkoaika' : `${p.n}. erä`,
+        p.shots ?? '—', p.shotsAgainst ?? '—', p.goals ?? '—', p.goalsAgainst ?? '—'])));
+    box.append(pcard);
+  }
+
   const stats = el('div', undefined, 'statrow');
   stats.append(statBox('Ottelun tilastot', [
     ['Paikka', g.side],
@@ -2270,40 +2699,6 @@ function matchDetail(g) {
 }
 
 /* otteluanalyysi-kortti (siirretty etusivulta ottelut-välilehdelle) */
-/* Liigan joukkueet logoina otteluanalyysin vierasjoukkueen alla.
-   Klikkaus avaa kyseisen joukkueen uusimman ottelun. */
-function teamLogoStrip(currentOpponent, onPick) {
-  const teams = DATA.teams || [];
-  const strip = el('div', undefined, 'logo-strip');
-  if (!teams.length) return strip;
-  teams.forEach(t => {
-    const cell = el('button', undefined, 'logo-chip');
-    cell.type = 'button';
-    const isCurrent = currentOpponent && t.name &&
-      String(t.name).toLowerCase() === String(currentOpponent).toLowerCase();
-    if (isCurrent) cell.classList.add('on');
-    if (t.our) cell.classList.add('ours');
-    cell.title = `${t.name}${t.rank ? ' · sija ' + t.rank : ''}${t.points != null ? ' · ' + t.points + ' p' : ''}`;
-    if (t.logo) {
-      const img = el('img');
-      img.src = t.logo;
-      img.alt = t.name;
-      img.loading = 'lazy';
-      cell.append(img);
-    } else {
-      cell.append(el('span', (t.name || '?').slice(0, 3).toUpperCase(), 'logo-fallback'));
-    }
-    const match = games.find(g => String(g.opponent).toLowerCase() === String(t.name).toLowerCase());
-    if (match) {
-      cell.onclick = () => onPick && onPick(match.id);
-    } else {
-      cell.disabled = true;
-    }
-    strip.append(cell);
-  });
-  return strip;
-}
-
 function matchAnalysisCard() {
   const matchCard = secHead('Otteluanalyysi');
   const gsel = el('select');
@@ -2317,20 +2712,20 @@ function matchAnalysisCard() {
     if (!g) { matchBody.append(el('p', 'Ei otteluita.', 'empty')); return; }
     const sc = el('div', undefined, 'score');
     const home = el('div', undefined, 'side');
-    if (STANDING.logo) { const i = el('img'); i.src = STANDING.logo; i.alt = 'KalPa'; home.append(i); }
+    if (STANDING.logo) { const i = el('img'); i.src = STANDING.logo; i.alt = 'KalPa';
+      i.onerror = () => i.remove(); home.append(i); }
     home.append(el('span', 'KalPa'));
     const mid = el('div', undefined, 'mid');
     mid.append(el('b', `${g.goalsFor} – ${g.goalsAgainst}`), el('small', `${g.long} · ${g.side}`));
     const away = el('div', undefined, 'side');
-    if (g.opponentLogo) { const i = el('img'); i.src = g.opponentLogo; i.alt = g.opponent; away.append(i); }
+    /* otteluohjelma ei sisällä logoja: haetaan vastustajan logo liigan
+       joukkuelistasta nimen perusteella */
+    const oppTeam = (DATA.teams || []).find(t => t.name &&
+      String(t.name).toLowerCase() === String(g.opponent || '').toLowerCase());
+    const oppLogo = g.opponentLogo || (oppTeam && oppTeam.logo) || null;
+    if (oppLogo) { const i = el('img'); i.src = oppLogo; i.alt = g.opponent;
+      i.onerror = () => i.remove(); away.append(i); }
     away.append(el('span', g.opponent));
-    /* vierasjoukkueen alle liigan joukkueet logoina: klikkaus vaihtaa ottelun
-       saman joukkueen uusimpaan otteluun */
-    away.append(teamLogoStrip(g.opponent, (id) => {
-      const idx = [...gsel.children].findIndex(o => String(o.value) === String(id));
-      if (idx >= 0) { gsel.selectedIndex = idx; gsel.value = String(id); }
-      paintMatch();
-    }));
     sc.append(home, mid, away);
     matchBody.append(sc);
     const tabs = el('div', undefined, 'tabs');
@@ -2581,14 +2976,30 @@ function renderGraphs() {
     /* vertailukuva: normalisoidut sarjat samalle 0–100-asteikolle */
     const norm = (vals, lo, hi) => vals.map(v => v == null ? null
       : Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo))));
-    const series = chosen.map(m => ({name: m.name, color: m.color,
-      values: norm(arr.map(m.value), m.lo, m.hi)}));
-    const legend = legendLine(chosen.map(m => ({name: `${m.name} (${m.unit})`, color: m.color})));
-    body.append(chartCard(chosen.length === 1
-        ? `${chosen[0].name} (${chosen[0].unit})`
-        : `Vertailu: ${chosen.map(m => m.name).join(' · ')}`,
-      multiLineChart({labels, min: 0, max: 100, series, height: 320, avgLine: false}),
-      {legend}));
+    /* Corsi +/− voi mennä miinukselle: omat pylväät nollaviivalla, muut normalisoituun viivakuvaan */
+    const signedOnes = chosen.filter(m => m.k === 'corsiDiff');
+    const plainOnes = chosen.filter(m => m.k !== 'corsiDiff');
+    if (signedOnes.length) {
+      signedOnes.forEach(m => {
+        const vals = arr.map(m.value).filter(v => v != null);
+        body.append(chartCard('Corsi +/− (kpl) — omat miinus vastustajan laukausyritykset',
+          corsiBars({values: arr.map(m.value), labels, height: 260,
+            onPick: i => goTo('ottelut', {game: arr[i].id})}),
+          {value: signed(avg(arr.map(m.value)), 1),
+           legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
+                               {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])}));
+      });
+    }
+    if (plainOnes.length) {
+      const series = plainOnes.map(m => ({name: m.name, color: m.color,
+        values: norm(arr.map(m.value), m.lo, m.hi)}));
+      const legend = legendLine(plainOnes.map(m => ({name: `${m.name} (${m.unit})`, color: m.color})));
+      body.append(chartCard(plainOnes.length === 1
+          ? `${plainOnes[0].name} (${plainOnes[0].unit})`
+          : `Vertailu: ${plainOnes.map(m => m.name).join(' · ')}`,
+        multiLineChart({labels, min: 0, max: 100, series, height: 320, avgLine: false}),
+        {legend}));
+    }
 
     /* tarkat arvot valituille mittareille */
     const statRow = el('div', undefined, 'statrow statrow-3');
@@ -2620,7 +3031,10 @@ function renderCompare() {
   root.replaceChildren();
   const card = el('div', undefined, 'card');
   const head = el('div', undefined, 'cardhead');
-  head.append(el('h2', 'Pelaajien monivertailu'));
+  /* otsikko oikeaan reunaan: tyhjä vasen solu + otsikko */
+  const titleRight = el('div', undefined, 'head-right');
+  titleRight.append(el('h2', 'Pelaajien monivertailu'));
+  head.append(titleRight);
   const pick = el('select');
   pick.multiple = true;
   pick.size = 8;
@@ -2662,43 +3076,75 @@ function renderCompare() {
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; winSel.append(o); });
   const ctrlRow = el('div', undefined, 'cmp-ctrl');
   ctrlRow.append(el('span', 'Aikaväli', 'ctrl-lab'), winSel, el('span', 'Mittari', 'ctrl-lab'), metricSel);
-  const chartCardEl = el('div', undefined, 'chart-card');
-  chartCardEl.append(ctrlRow);
-  const chartBox = el('div');
-  chartCardEl.append(chartBox);
+  /* valinnat kortin alkuun omalle rivilleen */
+  card.append(ctrlRow);
+  /* rivi 1: pelaajien tunnusluvut taulukkona, ennen kuvia */
   const tableBox = el('div');
-  card.append(chartCardEl, tableBox);
+  card.append(tableBox);
+  /* rivi 2: palkkikuva vasemmalla, tutkakuva oikealla */
+  const duo = el('div', undefined, 'cmp-duo');
+  const chartCardEl = el('div', undefined, 'chart-card');
+  const chartHead = el('div', undefined, 'chart-head');
+  chartHead.append(el('h3', 'Valittu mittari'));
+  chartHead.append(el('small', '', 'note'));
+  const chartBox = el('div');
+  chartCardEl.append(chartHead, chartBox);
+  const radarCardEl = el('div', undefined, 'chart-card');
+  duo.append(chartCardEl, radarCardEl);
+  card.append(duo);
   const rinkWrap = el('div');
   rinkWrap.className = 'chart-grid';
   card.append(rinkWrap);
 
   /* valitun aikavälin ottelut (uusin ensin -järjestyksessä) */
-  const windowGames = () => winSel.value === 'kaikki' ? games : games.slice(0, Number(winSel.value));
+  const winVal = () => {
+    const o = [...winSel.options].find(x => x.selected);
+    return o ? o.value : 'kaikki';
+  };
+  const windowGames = () => {
+    const v = winVal();
+    return v === 'kaikki' ? games : games.slice(0, Number(v));
+  };
+
+  /* pelaajan ottelurivit valitulta aikaväliltä: tutka lasketaan suoraan riveistä,
+     jotta myös 5v5 CF%, syöttö-% ja laukaus-% ovat mukana */
+  const rowsFor = (key, arr) => {
+    const out = [];
+    arr.forEach(g => (g.players || []).forEach(pl => { if (pl.key === key) out.push(pl); }));
+    return out;
+  };
 
   /* pelaajakohtaiset summat valituilta otteluilta */
   const stats = arr => {
     const map = new Map();
     /* kaikilla pelaajilla nollarivi, jotta aikaväli jolla ei pelannut näkyy nollana */
-    playerList.forEach(p => map.set(p.key, {games: 0, points: 0, pm: 0, goals: 0, assists: 0, shots: 0,
+    playerList.forEach(p => map.set(p.key, {n: 0, games: 0, points: 0, pm: 0, goals: 0, assists: 0, shots: 0,
       ice: 0, distance: 0, rate: null, passPct: null, corsiPct: null, _p: 0, _c: 0}));
     arr.forEach(g => (g.players || []).forEach(pl => {
+      if (!map.has(pl.key)) return;
       const cur = map.get(pl.key);
       cur.games += 1;
+      cur.n = (cur.n || 0) + 1;
       cur.goals += pl.goals || 0;
       cur.assists += pl.assists || 0;
       cur.points += pl.points != null ? pl.points : (pl.goals || 0) + (pl.assists || 0);
-      cur.pm += pl.pm || 0;
+      cur.pm += pl.plusminus || 0;
       cur.shots += pl.shots || 0;
       cur.ice += pl.ice || 0;
       cur.distance += pl.distance || 0;
       if (pl.passPct != null) { cur._p += pl.passPct; cur.passPct = cur._p; }
       if (pl.corsiPct != null) { cur._c += pl.corsiPct; cur.corsiPct = cur._c; }
+      if (pl.corsiEvPct != null) { cur._e = (cur._e || 0) + pl.corsiEvPct; cur.corsiEvPct = cur._e; }
       map.set(pl.key, cur);
     }));
-    map.forEach(v => {
+    map.forEach((v, key) => {
+      /* ottelumäärä on aina luku, ei ottelulista */
+      v.key = key;
+      v.games = v.n || 0;
       v.rate = v.ice ? 60 * v.distance / v.ice : null;
       v.passPct = v.passPct == null ? null : v.passPct / v.games;
       v.corsiPct = v.corsiPct == null ? null : v.corsiPct / v.games;
+      v.corsiEvPct = v.corsiEvPct == null ? null : v.corsiEvPct / v.games;
       v.passPct = v.games ? v.passPct : null;
       v.corsiPct = v.games ? v.corsiPct : null;
     });
@@ -2706,7 +3152,7 @@ function renderCompare() {
   };
 
   const paint = () => {
-    const keys = [...pick.selectedOptions].map(o => o.value).slice(0, 6);
+    const keys = [...pick.options].filter(o => o.selected).map(o => o.value).slice(0, 6);
     const chosen = keys.map(k => playerByKey.get(k)).filter(Boolean);
     chartBox.replaceChildren();
     tableBox.replaceChildren();
@@ -2719,7 +3165,7 @@ function renderCompare() {
     const scope = windowGames();
     const m = stats(scope);
     const labels = chosen.map(p => p.name);
-    const vals = chosen.map(p => m.get(p.key)[metric]);
+    const vals = chosen.map(p => (m.get(p.key) || {})[metric] || 0);
     const max = Math.max(1, ...vals.map(v => v || 0));
     const W = 760, H = 280, L = 46, T = 22, B = 46, R = 20;
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart'});
@@ -2744,19 +3190,41 @@ function renderCompare() {
         style: 'font-size:11px'}, `ka. ${nf(mean, 2)}`));
     }
     chartBox.append(svg);
+    /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
+    chartHead.children[0].textContent = `Palkkikuva: ${metricSel.options[metricSel.selectedIndex].textContent}`;
+    chartHead.children[1].textContent = winSel.options[winSel.selectedIndex].textContent;
     chartBox.append(legendLine(chosen.map((p, i) => ({name: p.name, color: SERIES[i % SERIES.length]}))));
+
+    /* tutkakuva oikeaan sarakkeeseen: valittujen pelaajien profiilit */
+    const radarHead = el('div', undefined, 'chart-head');
+    radarHead.append(el('h3', 'Tutkaprofiilit'));
+    radarHead.append(el('small', winSel.options[winSel.selectedIndex].textContent, 'note'));
+    const radarLegend = el('div', undefined, 'legend-line');
+    const lgLine = (color, text) => {
+      const sp = el('span');
+      const line = svgEl('svg', {width: 22, height: 8, viewBox: '0 0 22 8'});
+      line.append(svgEl('line', {x1: 0, y1: 4, x2: 22, y2: 4, stroke: color, 'stroke-width': 2.4}));
+      sp.append(line, document.createTextNode(' ' + text));
+      return sp;
+    };
+    chosen.forEach((p, i) => radarLegend.append(lgLine(SERIES[i % SERIES.length], p.name)));
+    radarCardEl.replaceChildren(radarHead,
+      compareRadar(chosen.map((p, i) => ({
+        name: p.name, color: SERIES[i % SERIES.length],
+        values: radarFromRows(rowsFor(p.key, scope))}))),
+      radarLegend, radarInfoBox());
 
     const allM = stats(games);
     const col = key => [...allM.values()].map(x => x[key]);
-    tableBox.append(table(['Pelaaja', 'Ottelut', 'Pisteet', '+/−', 'm/min', 'M', 'S', 'L', 'Syöttö-%', 'Corsi-%'],
+    tableBox.replaceChildren(table(['Pelaaja', 'Ottelut', 'Pisteet', '+/−', 'm/min', 'M', 'S', 'L', 'Syöttö-%', 'Corsi-%'],
       chosen.map(p => {
-        const v = m.get(p.key);
-        return [p.name, v.games, rankedNode(v.points, col('points'), v.points),
-          rankedNode(signed(v.pm), col('pm'), v.pm),
+        const v = m.get(p.key) || {};
+        return [p.name, v.games || 0, rankedNode(v.points || 0, col('points'), v.points || 0),
+          rankedNode(signed(v.pm || 0), col('pm'), v.pm || 0),
           rankedNode(nf(v.rate), col('rate'), v.rate),
-          rankedNode(v.goals, col('goals'), v.goals),
-          rankedNode(v.assists, col('assists'), v.assists),
-          rankedNode(v.shots, col('shots'), v.shots),
+          rankedNode(v.goals || 0, col('goals'), v.goals || 0),
+          rankedNode(v.assists || 0, col('assists'), v.assists || 0),
+          rankedNode(v.shots || 0, col('shots'), v.shots || 0),
           rankedNode(pct(v.passPct), col('passPct'), v.passPct),
           rankedNode(pct(v.corsiPct), col('corsiPct'), v.corsiPct)];
       })));
@@ -2766,6 +3234,7 @@ function renderCompare() {
     });
   };
   pick.addEventListener('change', () => { paintFaces(); paint(); });
+  pick.onchange = () => { paintFaces(); paint(); };
   metricSel.addEventListener('change', paint);
   winSel.addEventListener('change', paint);
   paintFaces();
