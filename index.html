@@ -1797,11 +1797,10 @@ function renderHome() {
   key.append(corsiRow);
   root.append(key);
 
-  /* 2) Joukkueen graafit: kaikki käppyrät samassa näkymässä, valikko suodattaa */
+  /* 2) Joukkueen grafiikat: kaikki käppyrät samassa näkymässä, valikko suodattaa */
   const graphCard = el('div', undefined, 'card');
   graphCard.style.marginTop = '14px';
   const ghead = el('div', undefined, 'cardhead');
-  ghead.append(el('h2', 'Joukkueen graafit'));
   const winSel = el('select');
   [['kaikki', 'Koko kausi'], ['10', '10 viimeisintä'], ['5', '5 viimeisintä']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; winSel.append(o); });
@@ -2330,7 +2329,6 @@ function renderGraphs() {
 
   const card = el('div', undefined, 'card');
   const head = el('div', undefined, 'cardhead');
-  head.append(el('h2', 'Joukkueen graafit'));
 
   /* koostekuva koko sivun levyisenä, omalla rivillään kortin yläosassa */
 
@@ -2750,10 +2748,10 @@ function show() {
   if (params.get('ottelu')) HASH_STATE.game = params.get('ottelu');
   VIEWS.forEach(v => { document.querySelector('#view-' + v).hidden = v !== view; });
   const pageTitles = {
-    etusivu: 'Etusivu',
+    etusivu: 'Joukkue statistiikka',
     pelaajat: 'Pelaajat',
     ottelut: 'Ottelut',
-    graafit: 'Graafit',
+    graafit: 'Joukkueen grafiikat',
     vertailut: 'Pelaajien monivertailu',
     asetukset: 'Asetukset'
   };
