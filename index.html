@@ -1340,7 +1340,7 @@ const LEAGUE = (() => {
    Akselit ovat samat kuin pelaajakortin tutkassa ja vertailuviiva on liigan
    keskiarvo (punainen katkoviiva). Kaikki arvot normalisoidaan samalla asteikolla. */
 const RADAR_AXES = [
-  ['pointsPerGame', 'Pisteet', 0, 1.5],
+  ['shotsPerGame', 'Laukaukset / ottelu', 0, 8],
   ['rate', 'm/min', 180, 320],
   ['corsiPct', 'CF%', 30, 70],
   ['corsiEvPct', '5v5 CF%', 30, 70],
@@ -1350,7 +1350,7 @@ const RADAR_AXES = [
 const radarNorm = (v, lo, hi) => v == null ? null : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
 const radarFmt = (k, v) => {
   if (v == null) return '—';
-  if (k === 'pointsPerGame') return nf(v, 2);
+  if (k === 'shotsPerGame') return nf(v, 1);
   if (k === 'rate') return nf(v, 0);
   return pct(v);
 };
@@ -1360,7 +1360,7 @@ function radarValuesFor(p, scope, m) {
   const n = scope.length || 0;
   const ice = v.ice || 0, distance = v.distance || 0;
   return {
-    pointsPerGame: n ? (v.points || 0) / n : null,
+    shotsPerGame: n ? (v.shots || 0) / n : null,
     rate: ice ? 60 * distance / ice : null,
     corsiPct: v.corsiPct,
     corsiEvPct: v.corsiEvPct,
@@ -1382,7 +1382,7 @@ function radarFromRows(rows) {
   const distance = list.reduce((a, r) => a + (r.distance || 0), 0);
   const points = list.reduce((a, r) => a + (r.points != null ? r.points : (r.goals || 0) + (r.assists || 0)), 0);
   return {
-    pointsPerGame: list.length ? points / list.length : null,
+    shotsPerGame: list.length ? list.reduce((a, r) => a + (r.shots || 0), 0) / list.length : null,
     rate: ice ? 60 * distance / ice : null,
     corsiPct: meanOf('corsiPct'),
     corsiEvPct: meanOf('corsiEvPct'),
@@ -1461,7 +1461,7 @@ function radarInfoBox() {
     + 'Mitä kauempana kärki on keskustasta, sitä parempi pelaaja on kyseisessä asiassa.';
   const ul = el('ul');
   const li = t => { const x = el('li'); x.textContent = t; ul.append(x); };
-  li('Pisteet – pisteet ottelua kohti');
+  li('Laukaukset / ottelu – laukaukset ottelua kohti');
   li('m/min – luistelumatka minuutissa (luisteluvauhti)');
   li('CF% – laukausyritysten osuus kaikista kentällä olleista yrityksistä');
   li('5v5 CF% – sama, mutta vain tasavajaalla');
@@ -1549,7 +1549,7 @@ function renderPlayerProfile(root, key) {
   const norm = (v, lo, hi) => v == null ? 0 : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
   /* tutkan kuusi ulottuvuutta: avain, nimi, asteikon ala- ja yläraja */
   const AXES = [
-    ['pointsPerGame', 'Pisteet', 0, 1.5],
+    ['shotsPerGame', 'Laukaukset / ottelu', 0, 8],
     ['rate', 'm/min', 180, 320],
     ['corsiPct', 'CF%', 30, 70],
     ['corsiEvPct', '5v5 CF%', 30, 70],
@@ -1559,7 +1559,7 @@ function renderPlayerProfile(root, key) {
   const axisValue = (obj, key) => obj[key];
   const fmtAxis = (k, v) => {
     if (v == null) return '—';
-    if (k === 'pointsPerGame') return nf(v, 2);
+    if (k === 'shotsPerGame') return nf(v, 1);
     if (k === 'rate') return nf(v, 0);
     return pct(v);
   };
@@ -2589,43 +2589,42 @@ function renderCompare() {
     const labels = chosen.map(p => p.name);
     const vals = chosen.map(p => (m.get(p.key) || {})[metric] || 0);
     const max = Math.max(1, ...vals.map(v => v || 0));
-    const W = 760, H = 280, L = 46, T = 22, B = 46, R = 20;
+    const W = 760, H = 320, L = 46, T = 22, B = 88, R = 20;
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart'});
     const w = W - L - R, h = H - T - B, bw = w / chosen.length;
     const mean = avg(vals);
-    const fmtV = v => metric === 'points' ? nf(v, 0) : nf(v, Math.abs(v) >= 100 ? 1 : 2);
+    const fmtV = v => metric === 'points' ? nf(Math.round(v || 0), 0) : nf(v, Math.abs(v) >= 100 ? 1 : 2);
     vals.forEach((v, i) => {
       const x = L + bw * i + bw * 0.2, barW = bw * 0.6;
       if (metric === 'points') {
-        /* Pisteet pinottuna: maalit alaosassa, syötöt niiden päällä. */
+        /* Pisteet pinottuna: maalit alaosassa, syötöt niiden päällä.
+           Tarkat M- ja S-lukemat näytetään aina myös palkin alla. */
         const player = m.get(chosen[i].key) || {};
-        const goals = player.goals || 0, assists = player.assists || 0;
+        const goals = Math.round(player.goals || 0), assists = Math.round(player.assists || 0);
         const goalH = h * goals / max, assistH = h * assists / max;
         const baseY = T + h;
         if (goals > 0) {
           const gy = baseY - goalH;
           svg.append(svgEl('rect', {x, y: gy, width: barW, height: goalH,
             rx: assists ? 0 : 4, fill: GOLD}));
-          svg.append(svgEl('text', {x: x + barW / 2, y: gy + goalH / 2 + 4,
-            'text-anchor': 'middle', fill: '#171717',
-            style: 'font-weight:900;font-size:12px'}, nf(goals, 0)));
         }
         if (assists > 0) {
           const ay = baseY - goalH - assistH;
           svg.append(svgEl('rect', {x, y: ay, width: barW, height: assistH, rx: 4, fill: COLD}));
-          svg.append(svgEl('text', {x: x + barW / 2, y: ay + assistH / 2 + 4,
-            'text-anchor': 'middle', fill: '#101820',
-            style: 'font-weight:900;font-size:12px'}, nf(assists, 0)));
         }
         const totalH = goalH + assistH, yy = baseY - totalH;
-        svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 12, yy - 6), 'text-anchor': 'middle',
-          fill: '#f4f4f4', style: 'font-weight:800;font-size:12px'}, fmtV(v)));
-      } else {
+        svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 16, yy - 8), 'text-anchor': 'middle',
+          fill: '#000080', style: 'font-weight:900;font-size:15px'}, fmtV(v)));
+        svg.append(svgEl('text', {x: x + barW / 2, y: H - 53, 'text-anchor': 'middle',
+          fill: '#000080', style: 'font-weight:900;font-size:14px'}, `M ${nf(goals, 0)}`));
+        svg.append(svgEl('text', {x: x + barW / 2, y: H - 34, 'text-anchor': 'middle',
+          fill: '#000080', style: 'font-weight:900;font-size:14px'}, `S ${nf(assists, 0)}`));
+      }else {
         const bh = Math.max(2, h * ((v || 0) / max)), yy = T + h - bh;
         const color = SERIES[i % SERIES.length];
         svg.append(svgEl('rect', {x, y: yy, width: barW, height: bh, rx: 4, fill: color}));
         svg.append(svgEl('text', {x: x + barW / 2, y: yy + Math.min(bh - 8, 20), 'text-anchor': 'middle',
-          fill: '#0d0d0d', style: 'font-weight:800;font-size:12px'}, fmtV(v)));
+          fill: '#000080', style: 'font-weight:900;font-size:13px'}, fmtV(v)));
       }
       const name = labels[i];
       svg.append(svgEl('text', {x: x + barW / 2, y: H - 16, 'text-anchor': 'middle'}, name.length > 14 ? name.slice(0, 13) + '…' : name));
@@ -2634,8 +2633,8 @@ function renderCompare() {
       const yy = T + h - h * (mean / max);
       svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, stroke: '#e8e8e8', 'stroke-width': 1.4,
         'stroke-dasharray': '6 4'}));
-      svg.append(svgEl('text', {x: L + w, y: yy - 6, 'text-anchor': 'end', fill: '#e8e8e8',
-        style: 'font-size:11px'}, `ka. ${metric === 'points' ? nf(mean, 0) : nf(mean, 2)}`));
+      svg.append(svgEl('text', {x: L + w, y: yy - 6, 'text-anchor': 'end', fill: '#000080',
+        style: 'font-size:12px;font-weight:800'}, `ka. ${metric === 'points' ? nf(Math.round(mean), 0) : nf(mean, 2)}`));
     }
     chartBox.append(svg);
     /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
