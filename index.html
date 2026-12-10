@@ -2593,7 +2593,7 @@ function renderCompare() {
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart'});
     const w = W - L - R, h = H - T - B, bw = w / chosen.length;
     const mean = avg(vals);
-    const fmtV = v => nf(v, Math.abs(v) >= 100 ? 1 : 2);
+    const fmtV = v => metric === 'points' ? nf(v, 0) : nf(v, Math.abs(v) >= 100 ? 1 : 2);
     vals.forEach((v, i) => {
       const x = L + bw * i + bw * 0.2, barW = bw * 0.6;
       if (metric === 'points') {
@@ -2602,10 +2602,21 @@ function renderCompare() {
         const goals = player.goals || 0, assists = player.assists || 0;
         const goalH = h * goals / max, assistH = h * assists / max;
         const baseY = T + h;
-        if (goals > 0) svg.append(svgEl('rect', {x, y: baseY - goalH, width: barW, height: goalH,
-          rx: assists ? 0 : 4, fill: GOLD}));
-        if (assists > 0) svg.append(svgEl('rect', {x, y: baseY - goalH - assistH, width: barW,
-          height: assistH, rx: 4, fill: COLD}));
+        if (goals > 0) {
+          const gy = baseY - goalH;
+          svg.append(svgEl('rect', {x, y: gy, width: barW, height: goalH,
+            rx: assists ? 0 : 4, fill: GOLD}));
+          svg.append(svgEl('text', {x: x + barW / 2, y: gy + goalH / 2 + 4,
+            'text-anchor': 'middle', fill: '#171717',
+            style: 'font-weight:900;font-size:12px'}, nf(goals, 0)));
+        }
+        if (assists > 0) {
+          const ay = baseY - goalH - assistH;
+          svg.append(svgEl('rect', {x, y: ay, width: barW, height: assistH, rx: 4, fill: COLD}));
+          svg.append(svgEl('text', {x: x + barW / 2, y: ay + assistH / 2 + 4,
+            'text-anchor': 'middle', fill: '#101820',
+            style: 'font-weight:900;font-size:12px'}, nf(assists, 0)));
+        }
         const totalH = goalH + assistH, yy = baseY - totalH;
         svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 12, yy - 6), 'text-anchor': 'middle',
           fill: '#f4f4f4', style: 'font-weight:800;font-size:12px'}, fmtV(v)));
@@ -2624,7 +2635,7 @@ function renderCompare() {
       svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, stroke: '#e8e8e8', 'stroke-width': 1.4,
         'stroke-dasharray': '6 4'}));
       svg.append(svgEl('text', {x: L + w, y: yy - 6, 'text-anchor': 'end', fill: '#e8e8e8',
-        style: 'font-size:11px'}, `ka. ${nf(mean, 2)}`));
+        style: 'font-size:11px'}, `ka. ${metric === 'points' ? nf(mean, 0) : nf(mean, 2)}`));
     }
     chartBox.append(svg);
     /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
