@@ -1340,7 +1340,7 @@ const LEAGUE = (() => {
    Akselit ovat samat kuin pelaajakortin tutkassa ja vertailuviiva on liigan
    keskiarvo (punainen katkoviiva). Kaikki arvot normalisoidaan samalla asteikolla. */
 const RADAR_AXES = [
-  ['pointsPerGame', 'Pisteet', 0, 1.5],
+  ['shotsPerGame', 'Laukaukset / ottelu', 0, 8],
   ['rate', 'm/min', 180, 320],
   ['corsiPct', 'CF%', 30, 70],
   ['corsiEvPct', '5v5 CF%', 30, 70],
@@ -1350,7 +1350,7 @@ const RADAR_AXES = [
 const radarNorm = (v, lo, hi) => v == null ? null : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
 const radarFmt = (k, v) => {
   if (v == null) return '—';
-  if (k === 'pointsPerGame') return nf(v, 2);
+  if (k === 'shotsPerGame') return nf(v, 1);
   if (k === 'rate') return nf(v, 0);
   return pct(v);
 };
@@ -1360,7 +1360,7 @@ function radarValuesFor(p, scope, m) {
   const n = scope.length || 0;
   const ice = v.ice || 0, distance = v.distance || 0;
   return {
-    pointsPerGame: n ? (v.points || 0) / n : null,
+    shotsPerGame: n ? (v.shots || 0) / n : null,
     rate: ice ? 60 * distance / ice : null,
     corsiPct: v.corsiPct,
     corsiEvPct: v.corsiEvPct,
@@ -1382,7 +1382,7 @@ function radarFromRows(rows) {
   const distance = list.reduce((a, r) => a + (r.distance || 0), 0);
   const points = list.reduce((a, r) => a + (r.points != null ? r.points : (r.goals || 0) + (r.assists || 0)), 0);
   return {
-    pointsPerGame: list.length ? points / list.length : null,
+    shotsPerGame: list.length ? list.reduce((a, r) => a + (r.shots || 0), 0) / list.length : null,
     rate: ice ? 60 * distance / ice : null,
     corsiPct: meanOf('corsiPct'),
     corsiEvPct: meanOf('corsiEvPct'),
@@ -1461,7 +1461,7 @@ function radarInfoBox() {
     + 'Mitä kauempana kärki on keskustasta, sitä parempi pelaaja on kyseisessä asiassa.';
   const ul = el('ul');
   const li = t => { const x = el('li'); x.textContent = t; ul.append(x); };
-  li('Pisteet – pisteet ottelua kohti');
+  li('Laukaukset / ottelu – laukaukset ottelua kohti');
   li('m/min – luistelumatka minuutissa (luisteluvauhti)');
   li('CF% – laukausyritysten osuus kaikista kentällä olleista yrityksistä');
   li('5v5 CF% – sama, mutta vain tasavajaalla');
@@ -1549,7 +1549,7 @@ function renderPlayerProfile(root, key) {
   const norm = (v, lo, hi) => v == null ? 0 : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
   /* tutkan kuusi ulottuvuutta: avain, nimi, asteikon ala- ja yläraja */
   const AXES = [
-    ['pointsPerGame', 'Pisteet', 0, 1.5],
+    ['shotsPerGame', 'Laukaukset / ottelu', 0, 8],
     ['rate', 'm/min', 180, 320],
     ['corsiPct', 'CF%', 30, 70],
     ['corsiEvPct', '5v5 CF%', 30, 70],
@@ -1559,7 +1559,7 @@ function renderPlayerProfile(root, key) {
   const axisValue = (obj, key) => obj[key];
   const fmtAxis = (k, v) => {
     if (v == null) return '—';
-    if (k === 'pointsPerGame') return nf(v, 2);
+    if (k === 'shotsPerGame') return nf(v, 1);
     if (k === 'rate') return nf(v, 0);
     return pct(v);
   };
