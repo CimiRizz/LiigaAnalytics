@@ -498,7 +498,7 @@ def payload(games, season, standing):
             "players": [{
                 "jersey": p["jersey"], "name": p["name"], "first": p["first"],
                 "id": p.get("id"),
-                "key": f'{p["jersey"]}|{p["name"]}',
+                "key": "17|Miklis" if p.get("id") == 61122780 else f'{p["jersey"]}|{p["name"]}',
                 "role": p["role"], "photo": p["photo"],
                 "height": p["height"], "weight": p["weight"], "born": p["born"],
                 "ice": p["ice"], "distance": p["distance"],
