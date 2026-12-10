@@ -427,7 +427,7 @@ footer{margin:18px 0 6px;line-height:1.7}
 <body><div class="shell">
 <header class="topbar">
   <div class="brand"><img src="https://cdn.builder.io/api/v1/image/assets%2Ff11503eeae084753968caac3899a5d78%2F1183427f2aed401184bc2f96bb1a3303" alt="KalPa"><div><h1>KalPa</h1><p>Analytiikka 2026–2027</p></div></div>
-  <div class="view-title" id="view-title" hidden>Pelaajien monivertailu</div>
+  <div class="view-title" id="view-title" hidden></div>
   <nav aria-label="Näkymät"><a href="#etusivu" data-view="etusivu">Etusivu</a><a href="#pelaajat" data-view="pelaajat">Pelaajat</a><a href="#ottelut" data-view="ottelut">Ottelut</a><a href="#graafit" data-view="graafit">Graafit</a><a href="#vertailut" data-view="vertailut">Vertailut</a><a href="#asetukset" data-view="asetukset">Asetukset</a><span class="season">2026–2027</span></nav>
 </header>
 <main><section id="view-etusivu"></section><section id="view-pelaajat" hidden></section><section id="view-ottelut" hidden></section><section id="view-graafit" hidden></section><section id="view-vertailut" hidden></section><section id="view-asetukset" hidden></section>
@@ -1964,7 +1964,6 @@ function renderPlayers() {
   root.replaceChildren();
   const card = el('div', undefined, 'card');
   const head = el('div', undefined, 'cardhead');
-  head.append(el('h2', 'Pelaajat – kausisummat'));
   card.classList.add('player-season-table');
   const sort = el('select');
   [['rate', 'm/min'], ['points', 'Pisteet'], ['pm', '+/−'], ['goals', 'Maalit'], ['ice', 'Peliaika'],
@@ -2750,7 +2749,17 @@ function show() {
   if (params.get('pelaaja')) HASH_STATE.player = params.get('pelaaja');
   if (params.get('ottelu')) HASH_STATE.game = params.get('ottelu');
   VIEWS.forEach(v => { document.querySelector('#view-' + v).hidden = v !== view; });
-  document.querySelector('#view-title').hidden = view !== 'vertailut';
+  const pageTitles = {
+    etusivu: 'Etusivu',
+    pelaajat: 'Pelaajat',
+    ottelut: 'Ottelut',
+    graafit: 'Graafit',
+    vertailut: 'Pelaajien monivertailu',
+    asetukset: 'Asetukset'
+  };
+  const pageTitle = document.querySelector('#view-title');
+  pageTitle.textContent = pageTitles[view] || '';
+  pageTitle.hidden = false;
   document.querySelectorAll('nav a[data-view]').forEach(a => {
     if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
