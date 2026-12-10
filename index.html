@@ -2589,38 +2589,37 @@ function renderCompare() {
     const labels = chosen.map(p => p.name);
     const vals = chosen.map(p => (m.get(p.key) || {})[metric] || 0);
     const max = Math.max(1, ...vals.map(v => v || 0));
-    const W = 760, H = 280, L = 46, T = 22, B = 46, R = 20;
+    const W = 760, H = 320, L = 46, T = 22, B = 88, R = 20;
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart'});
     const w = W - L - R, h = H - T - B, bw = w / chosen.length;
     const mean = avg(vals);
-    const fmtV = v => metric === 'points' ? nf(v, 0) : nf(v, Math.abs(v) >= 100 ? 1 : 2);
+    const fmtV = v => metric === 'points' ? nf(Math.round(v || 0), 0) : nf(v, Math.abs(v) >= 100 ? 1 : 2);
     vals.forEach((v, i) => {
       const x = L + bw * i + bw * 0.2, barW = bw * 0.6;
       if (metric === 'points') {
-        /* Pisteet pinottuna: maalit alaosassa, syötöt niiden päällä. */
+        /* Pisteet pinottuna: maalit alaosassa, syötöt niiden päällä.
+           Tarkat M- ja S-lukemat näytetään aina myös palkin alla. */
         const player = m.get(chosen[i].key) || {};
-        const goals = player.goals || 0, assists = player.assists || 0;
+        const goals = Math.round(player.goals || 0), assists = Math.round(player.assists || 0);
         const goalH = h * goals / max, assistH = h * assists / max;
         const baseY = T + h;
         if (goals > 0) {
           const gy = baseY - goalH;
           svg.append(svgEl('rect', {x, y: gy, width: barW, height: goalH,
             rx: assists ? 0 : 4, fill: GOLD}));
-          svg.append(svgEl('text', {x: x + barW / 2, y: gy + goalH / 2 + 4,
-            'text-anchor': 'middle', fill: '#171717',
-            style: 'font-weight:900;font-size:12px'}, nf(goals, 0)));
         }
         if (assists > 0) {
           const ay = baseY - goalH - assistH;
           svg.append(svgEl('rect', {x, y: ay, width: barW, height: assistH, rx: 4, fill: COLD}));
-          svg.append(svgEl('text', {x: x + barW / 2, y: ay + assistH / 2 + 4,
-            'text-anchor': 'middle', fill: '#101820',
-            style: 'font-weight:900;font-size:12px'}, nf(assists, 0)));
         }
         const totalH = goalH + assistH, yy = baseY - totalH;
-        svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 12, yy - 6), 'text-anchor': 'middle',
-          fill: '#f4f4f4', style: 'font-weight:800;font-size:12px'}, fmtV(v)));
-      } else {
+        svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 16, yy - 8), 'text-anchor': 'middle',
+          fill: '#ffffff', style: 'font-weight:900;font-size:15px'}, fmtV(v)));
+        svg.append(svgEl('text', {x: x + barW / 2, y: H - 53, 'text-anchor': 'middle',
+          fill: GOLD, style: 'font-weight:900;font-size:14px'}, `M ${nf(goals, 0)}`));
+        svg.append(svgEl('text', {x: x + barW / 2, y: H - 34, 'text-anchor': 'middle',
+          fill: '#8ec5ff', style: 'font-weight:900;font-size:14px'}, `S ${nf(assists, 0)}`));
+      }else {
         const bh = Math.max(2, h * ((v || 0) / max)), yy = T + h - bh;
         const color = SERIES[i % SERIES.length];
         svg.append(svgEl('rect', {x, y: yy, width: barW, height: bh, rx: 4, fill: color}));
@@ -2635,7 +2634,7 @@ function renderCompare() {
       svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, stroke: '#e8e8e8', 'stroke-width': 1.4,
         'stroke-dasharray': '6 4'}));
       svg.append(svgEl('text', {x: L + w, y: yy - 6, 'text-anchor': 'end', fill: '#e8e8e8',
-        style: 'font-size:11px'}, `ka. ${metric === 'points' ? nf(mean, 0) : nf(mean, 2)}`));
+        style: 'font-size:11px'}, `ka. ${metric === 'points' ? nf(Math.round(mean), 0) : nf(mean, 2)}`));
     }
     chartBox.append(svg);
     /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
