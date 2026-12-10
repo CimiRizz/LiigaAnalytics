@@ -201,6 +201,8 @@ select[multiple]{background-image:none;padding-right:11px;min-height:120px}
 
 /* ---------- table ---------- */
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#101010}
+.player-season-table .table-wrap table{min-width:1600px;width:max-content}
+.player-season-table .table-wrap{width:100%}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
 th,td{text-align:center;padding:8px 10px;white-space:nowrap}
 th{background:#1d1d1d;color:#c9ced2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;
@@ -1960,6 +1962,7 @@ function renderPlayers() {
   const card = el('div', undefined, 'card');
   const head = el('div', undefined, 'cardhead');
   head.append(el('h2', 'Pelaajat – kausisummat'));
+  card.classList.add('player-season-table');
   const sort = el('select');
   [['rate', 'm/min'], ['points', 'Pisteet'], ['pm', '+/−'], ['goals', 'Maalit'], ['ice', 'Peliaika'],
    ['distance', 'Luistelumatka'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%']]
@@ -2596,14 +2599,29 @@ function renderCompare() {
     const mean = avg(vals);
     const fmtV = v => nf(v, Math.abs(v) >= 100 ? 1 : 2);
     vals.forEach((v, i) => {
-      const bh = Math.max(2, h * ((v || 0) / max)), x = L + bw * i + bw * 0.2, yy = T + h - bh;
-      const color = SERIES[i % SERIES.length];
-      svg.append(svgEl('rect', {x, y: yy, width: bw * 0.6, height: bh, rx: 4, fill: color}));
-      /* arvo pylvään sisälle, pylvään yläreunaan */
-      svg.append(svgEl('text', {x: x + bw * 0.3, y: yy + Math.min(bh - 8, 20), 'text-anchor': 'middle',
-        fill: '#0d0d0d', style: 'font-weight:800;font-size:12px'}, fmtV(v)));
+      const x = L + bw * i + bw * 0.2, barW = bw * 0.6;
+      if (metric === 'points') {
+        /* Pisteet pinottuna: maalit alaosassa, syötöt niiden päällä. */
+        const player = m.get(chosen[i].key) || {};
+        const goals = player.goals || 0, assists = player.assists || 0;
+        const goalH = h * goals / max, assistH = h * assists / max;
+        const baseY = T + h;
+        if (goals > 0) svg.append(svgEl('rect', {x, y: baseY - goalH, width: barW, height: goalH,
+          rx: assists ? 0 : 4, fill: GOLD}));
+        if (assists > 0) svg.append(svgEl('rect', {x, y: baseY - goalH - assistH, width: barW,
+          height: assistH, rx: 4, fill: COLD}));
+        const totalH = goalH + assistH, yy = baseY - totalH;
+        svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 12, yy - 6), 'text-anchor': 'middle',
+          fill: '#f4f4f4', style: 'font-weight:800;font-size:12px'}, fmtV(v)));
+      } else {
+        const bh = Math.max(2, h * ((v || 0) / max)), yy = T + h - bh;
+        const color = SERIES[i % SERIES.length];
+        svg.append(svgEl('rect', {x, y: yy, width: barW, height: bh, rx: 4, fill: color}));
+        svg.append(svgEl('text', {x: x + barW / 2, y: yy + Math.min(bh - 8, 20), 'text-anchor': 'middle',
+          fill: '#0d0d0d', style: 'font-weight:800;font-size:12px'}, fmtV(v)));
+      }
       const name = labels[i];
-      svg.append(svgEl('text', {x: x + bw * 0.3, y: H - 16, 'text-anchor': 'middle'}, name.length > 14 ? name.slice(0, 13) + '…' : name));
+      svg.append(svgEl('text', {x: x + barW / 2, y: H - 16, 'text-anchor': 'middle'}, name.length > 14 ? name.slice(0, 13) + '…' : name));
     });
     if (mean != null) {
       const yy = T + h - h * (mean / max);
@@ -2616,7 +2634,7 @@ function renderCompare() {
     /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
     chartHead.children[0].textContent = `Palkkikuva: ${metricSel.options[metricSel.selectedIndex].textContent}`;
     chartHead.children[1].textContent = winSel.options[winSel.selectedIndex].textContent;
-    chartBox.append(legendLine(chosen.map((p, i) => ({name: p.name, color: SERIES[i % SERIES.length]}))));
+    chartBox.append(legendLine(metric === 'points' ? [{name: 'Maalit', color: GOLD}, {name: 'Syötöt', color: COLD}] : chosen.map((p, i) => ({name: p.name, color: SERIES[i % SERIES.length]}))));
 
     /* tutkakuva oikeaan sarakkeeseen: valittujen pelaajien profiilit */
     const radarHead = el('div', undefined, 'chart-head');
