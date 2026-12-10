@@ -201,6 +201,8 @@ select[multiple]{background-image:none;padding-right:11px;min-height:120px}
 
 /* ---------- table ---------- */
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#101010}
+.player-season-table .table-wrap table{min-width:1240px;width:max-content}
+.player-season-table .table-wrap{width:100%}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
 th,td{text-align:center;padding:8px 10px;white-space:nowrap}
 th{background:#1d1d1d;color:#c9ced2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;
@@ -1960,6 +1962,7 @@ function renderPlayers() {
   const card = el('div', undefined, 'card');
   const head = el('div', undefined, 'cardhead');
   head.append(el('h2', 'Pelaajat – kausisummat'));
+  card.classList.add('player-season-table');
   const sort = el('select');
   [['rate', 'm/min'], ['points', 'Pisteet'], ['pm', '+/−'], ['goals', 'Maalit'], ['ice', 'Peliaika'],
    ['distance', 'Luistelumatka'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%']]
