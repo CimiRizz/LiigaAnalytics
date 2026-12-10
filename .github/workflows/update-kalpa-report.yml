@@ -1,0 +1,42 @@
+name: Päivitä KalPa-analytiikka
+
+on:
+  push:
+    paths:
+      - ".github/workflows/update-kalpa-report.yml"
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kalpa-report
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hae lähdekoodi
+        uses: actions/checkout@v4
+      - name: Aseta Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Päivitä ottelut ja tilastot Liigan rajapinnasta
+        run: python kalpa_analytiikka.py --kausi 2027 --tuloste index.html --paivita-kaikki
+      - name: Päivitä myös ladattava raportti
+        run: cp index.html KalPa_raportti.html
+      - name: Julkaise päivitetty raportti
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html KalPa_raportti.html
+          if git diff --cached --quiet; then
+            echo "Raportti on jo ajan tasalla."
+          else
+            git commit -m "Päivitä KalPa-ottelut ja analytiikka"
+            git push
+          fi
