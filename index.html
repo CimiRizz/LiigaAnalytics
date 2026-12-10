@@ -1828,7 +1828,10 @@ function renderHome() {
       {value: nf(teamRate(arr))})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 0, max: 100, labels, color: COLD, height: 210,
-        yFmt: v => nf(v, 0)}), {value: pct(avg(arr.map(g => g.possession)))})]);
+        avgLine: true, avgLabel: 'kum. ka. ', yFmt: v => nf(v, 0)}),
+      {value: pct(avg(arr.map(g => g.possession))),
+       legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
+                           {name: 'Kumulatiivinen keskiarvo', color: GREY, dashed: true}])})]);
     cards.push(['shots', chartCard('Laukaukset',
       lineChart({values: arr.map(g => g.shots), min: 0, max: Math.max(40, ...arr.map(g => g.shots || 0)),
         labels, color: '#e6e6e6', height: 210}), {value: nf(avg(arr.map(g => g.shots)))})]);
@@ -1836,7 +1839,8 @@ function renderHome() {
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
                  {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: BAD, avg: true}], height: 210}),
-      {legend: legendLine([{name: 'Tehdyt maalit', color: GOLD},
+      {value: `Tehdyt ka. ${nf(avg(arr.map(g => g.goalsFor)))} · Päästetyt ka. ${nf(avg(arr.map(g => g.goalsAgainst)))}`,
+       legend: legendLine([{name: 'Tehdyt maalit', color: GOLD},
                            {name: 'Tehdyt (kum. ka.)', color: GOLD, dashed: true},
                            {name: 'Päästetyt maalit', color: BAD},
                            {name: 'Päästetyt (kum. ka.)', color: BAD, dashed: true}])})]);
