@@ -2742,7 +2742,7 @@ function renderCompare() {
     draggingPlayerKey = null;
   });
 
-  const skaterMetrics = [['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
+  const skaterMetrics = [['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'], ['points', 'Pisteet'],
    ['shots', 'Laukaukset'], ['passPct', 'Syöttö-%'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika']];
   const goalieMetrics = [['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']];
   let compareMetrics = [...skaterMetrics, ...goalieMetrics];
@@ -2874,7 +2874,9 @@ function renderCompare() {
     /* Valitun mittarin ottelukohtainen aikasarja, samalla periaatteella kuin joukkueen tilastograafeissa. */
     const metricName = Object.fromEntries(compareMetrics)[metric] || metric;
     const metricUnit = ({rate:'m/min', passPct:'%', corsiPct:'%', savePct:'%', ice:'min/ottelu'})[metric] || 'kpl/ottelu';
-    const perGameMaps = scope.map(g => stats([g]));
+    /* Aikasarja piirretään vanhimmasta uusimpaan, jotta liittymisajankohta näkyy oikein. */
+    const timelineGames = [...scope].reverse();
+    const perGameMaps = timelineGames.map(g => stats([g]));
     const perGameSeries = chosen.map((p, i) => ({
       name: p.name, color: SERIES[i % SERIES.length], avg: true,
       values: perGameMaps.map(oneMap => {
@@ -2900,9 +2902,9 @@ function renderCompare() {
       timelineBox.append(chartCard(
         `Ottelukohtainen kehitys · ${metricName} (${metricUnit})`,
         multiLineChart({
-          labels: scope.map((g, i) => String(i + 1)), dates: scope.map(g => g.iso),
+          labels: timelineGames.map((g, i) => String(i + 1)), dates: timelineGames.map(g => g.iso),
           highlightAdjacentDays: true, min: lo, max: hi,
-          dotColors: scope.map(gameResultColor), series: perGameSeries, height: 270,
+          dotColors: timelineGames.map(gameResultColor), series: perGameSeries, height: 270,
           showMissingDots: false, zeroLine: metric === 'pm',
           showAvgLine: timelineModeSel.value === 'average',
           showSeries: timelineModeSel.value === 'games'
