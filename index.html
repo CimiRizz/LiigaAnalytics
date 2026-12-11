@@ -2733,11 +2733,11 @@ function renderCompare() {
   const tableBox = el('div');
   tableBox.style.cssText = 'margin-left:0;width:100%;min-width:0;box-sizing:border-box';
   card.append(tableBox);
-  /* Laukaisukartat ennen graafeja ja tutkaprofiilia. */
+  /* Ottelukohtainen mittarikehitys ja vertailugraafit ennen laukaisukarttoja. */
+  const timelineBox = el('div');
+  timelineBox.className = 'player-timeline';
   const rinkWrap = el('div');
   rinkWrap.className = 'chart-grid';
-  card.append(rinkWrap);
-  /* Palkkikuva ja tutkaprofiili omalla rivillään laukaisukarttojen jälkeen. */
   const duo = el('div', undefined, 'cmp-duo');
   const chartCardEl = el('div', undefined, 'chart-card');
   const chartHead = el('div', undefined, 'chart-head');
@@ -2747,7 +2747,7 @@ function renderCompare() {
   chartCardEl.append(chartHead, chartBox);
   const radarCardEl = el('div', undefined, 'chart-card');
   duo.append(chartCardEl, radarCardEl);
-  card.append(duo);
+  card.append(timelineBox, duo, rinkWrap);
 
   /* valitun aikavälin ottelut (uusin ensin -järjestyksessä) */
   const winVal = () => {
@@ -2823,6 +2823,7 @@ function renderCompare() {
     const keys = [...selectedPlayerKeys].slice(0, 6);
     const chosen = keys.map(k => playerByKey.get(k)).filter(Boolean);
     chartBox.replaceChildren();
+    timelineBox.replaceChildren();
     tableBox.replaceChildren();
     rinkWrap.replaceChildren();
     if (!chosen.length) {
@@ -2832,6 +2833,49 @@ function renderCompare() {
     const metric = metricSel.value;
     const scope = windowGames();
     const m = stats(scope);
+
+    /* Valitun mittarin ottelukohtainen aikasarja, samalla periaatteella kuin joukkueen tilastograafeissa. */
+    const metricName = Object.fromEntries(compareMetrics)[metric] || metric;
+    const metricUnit = ({rate:'m/min', passPct:'%', corsiPct:'%', savePct:'%', ice:'min/ottelu'})[metric] || 'kpl/ottelu';
+    const perGameMaps = scope.map(g => stats([g]));
+    const perGameSeries = chosen.map((p, i) => ({
+      name: p.name, color: SERIES[i % SERIES.length], avg: true,
+      values: perGameMaps.map(oneMap => {
+        const v = oneMap.get(p.key);
+        if (!v || !v.games) return null;
+        const raw = metric === 'ice' ? (v.ice || 0) / 60 : v[metric];
+        return raw == null || !Number.isFinite(Number(raw)) ? null : Number(raw);
+      })
+    }));
+    const allTimelineValues = perGameSeries.flatMap(sr => sr.values.filter(v => v != null));
+    if (allTimelineValues.length) {
+      let lo = Math.min(...allTimelineValues), hi = Math.max(...allTimelineValues);
+      if (['passPct','corsiPct','savePct'].includes(metric)) { lo = 0; hi = 100; }
+      else {
+        const pad = Math.max(1, (hi - lo) * 0.12);
+        lo = metric === 'pm' ? Math.min(0, lo - pad) : Math.max(0, lo - pad);
+        hi = Math.max(0, hi + pad);
+      }
+      if (hi <= lo) hi = lo + 1;
+      const fmtMetric = v => ['passPct','corsiPct','savePct'].includes(metric) ? pct(v)
+        : nf(v, metric === 'ice' || metric === 'rate' ? 1 : 0);
+      timelineBox.append(chartCard(
+        `Ottelukohtainen kehitys · ${metricName} (${metricUnit})`,
+        multiLineChart({
+          labels: scope.map((g, i) => String(i + 1)), dates: scope.map(g => g.iso),
+          highlightAdjacentDays: true, min: lo, max: hi,
+          dotColors: scope.map(gameResultColor), series: perGameSeries, height: 270
+        }),
+        {value: perGameSeries.map(sr => {
+          const vals = sr.values.filter(v => v != null);
+          const mean = avg(vals);
+          return mean == null ? null : `${sr.name}: ka. ${fmtMetric(mean)}`;
+        }).filter(Boolean).join(' · '),
+         legend: legendLine(perGameSeries.map(sr => ({name: sr.name, color: sr.color})))}
+      ));
+    } else {
+      timelineBox.append(el('p', 'Valitulle mittarille ei ole ottelukohtaisia arvoja valitulla aikavälillä.', 'empty'));
+    }
     const labels = chosen.map(p => p.name);
     const vals = chosen.map(p => (m.get(p.key) || {})[metric] || 0);
     const max = Math.max(1, ...vals.map(v => v || 0));
