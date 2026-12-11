@@ -2579,9 +2579,8 @@ function renderCompare() {
   listPanel.style.cssText = 'width:100%;min-width:0;border:1px solid #39424d;border-radius:12px;overflow:hidden;background:#171c22';
   const listHead = el('div');
   listHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#222a33;border-bottom:1px solid #39424d;font-weight:700';
-  const listTitle = el('span', 'Pelaajalista');
   const listCount = el('span', '', 'note');
-  listHead.append(listTitle, listCount);
+  listHead.append(listCount);
   const available = el('div');
   available.style.cssText = 'display:flex;flex-direction:column;gap:0;width:100%;max-height:360px;overflow-y:auto';
   listPanel.append(listHead, available);
