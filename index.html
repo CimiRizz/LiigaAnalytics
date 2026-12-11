@@ -906,7 +906,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -922,6 +922,22 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, nf(val, 0)));
   });
   svg.append(svgEl('line', {x1: L, y1: T, x2: L, y2: T + h, class: 'axis'}));
+  /* Peräkkäisten kalenteripäivien otteluvälit piirretään taustalle. */
+  if (highlightAdjacentDays) {
+    for (let i = 1; i < labels.length; i++) {
+      const prev = dates[i - 1], curr = dates[i];
+      if (!prev || !curr) continue;
+      const a = Date.parse(prev + 'T00:00:00Z'), b = Date.parse(curr + 'T00:00:00Z');
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b - a !== 86400000) continue;
+      series.forEach(sr => {
+        const v1 = sr.values[i - 1], v2 = sr.values[i];
+        if (v1 == null || v2 == null) return;
+        svg.append(svgEl('line', {x1: x(i - 1), y1: y(v1), x2: x(i), y2: y(v2),
+          stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round',
+          opacity: '.95', 'vector-effect': 'non-scaling-stroke'}));
+      });
+    }
+  }
   /* Kaikissa graafeissa sama kumulatiivisen keskiarvon tyyli:
      keltainen, paksu katkoviiva ja pyöreät merkit. Arvot oikeaan yläkulmaan. */
   series.filter(sr => sr.avg).forEach((sr, si) => {
@@ -2480,7 +2496,10 @@ function renderGraphs() {
     body.replaceChildren();
     /* aikajana vanhimmasta uusimpaan */
     const arr = filteredBy(f.value);
-    const labels = labelDates(arr);
+    const gameNumbers = arr.map((g, i) => String(i + 1));
+    const dates = arr.map(g => g.iso);
+    const labels = gameNumbers;
+    const resultDots = arr.map(gameResultColor);
     const chosen = chosenMetrics();
     if (!chosen.length) {
       body.append(el('p', 'Valitse vähintään yksi mittari.', 'empty'));
@@ -2497,21 +2516,30 @@ function renderGraphs() {
       signedOnes.forEach(m => {
         const vals = arr.map(m.value).filter(v => v != null);
         body.append(chartCard('Corsi +/− (kpl) — omat miinus vastustajan laukausyritykset',
-          corsiBars({values: arr.map(m.value), labels, height: 260,
+          corsiBars({values: arr.map(m.value), labels, height: 280, dotColors: resultDots,
             onPick: i => goTo('ottelut', {game: arr[i].id})}),
           {value: signed(avg(arr.map(m.value)), 1),
-           legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
-                               {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])}));
+           legend: legendLine([{name: 'Corsi +/−', color: GOOD}, {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
+             {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
+             {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
+             {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], 3)}));
       });
     }
     if (plainOnes.length) {
-      const series = plainOnes.map(m => ({name: m.name, color: m.color,
+      const series = plainOnes.map(m => ({name: m.name, color: m.color, avg: true,
         values: norm(arr.map(m.value), m.lo, m.hi)}));
-      const legend = legendLine(plainOnes.map(m => ({name: `${m.name} (${m.unit})`, color: m.color})));
+      const legend = legendLine([
+        ...plainOnes.map(m => ({name: `${m.name} (${m.unit})`, color: m.color})),
+        {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
+        {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
+        {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
+        {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}
+      ], plainOnes.length + 2);
       body.append(chartCard(plainOnes.length === 1
           ? `${plainOnes[0].name} (${plainOnes[0].unit})`
           : `Vertailu: ${plainOnes.map(m => m.name).join(' · ')}`,
-        multiLineChart({labels, min: 0, max: 100, series, height: 320, avgLine: false}),
+        multiLineChart({labels, min: 0, max: 100, series, height: 280, avgLine: true,
+          dotColors: resultDots, dates, highlightAdjacentDays: true}),
         {legend}));
     }
 
