@@ -758,8 +758,14 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, height 
   ticks.forEach(val => {
     if (val < min || val > max) return;
     const yy = y(val);
-    svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, class: 'grid'}));
-    svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, fmtY(val)));
+    const isMidTick = Math.abs(val - 50) < 0.001 && min <= 50 && max >= 50;
+    svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy,
+      stroke: isMidTick ? '#ffffff' : '#242424',
+      'stroke-width': isMidTick ? 3.2 : 1,
+      opacity: isMidTick ? '1' : '0.9'}));
+    svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end',
+      fill: isMidTick ? '#ffffff' : '#8d9499',
+      style: isMidTick ? 'font-size:14px;font-weight:900' : ''}, fmtY(val)));
   });
   svg.append(svgEl('line', {x1: L, y1: T, x2: L, y2: T + h, class: 'axis'}));
   if (zeroLine && min < 0 && max > 0) {
@@ -781,24 +787,23 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, height 
   const cum = cumulativeAvg(values);
   const mean = cum.length ? cum[cum.length - 1] : null;
   if (avgLine && mean != null) {
-    let ap = '', startedAvg = false;
+    /* Piirrä keskiarvo erillisinä SVG-viivasegmentteinä:
+       näin CSS:n path-tyylit eivät voi peittää käyrää. */
+    let previous = null;
     cum.forEach((v, i) => {
-      if (v == null) return;
-      ap += (startedAvg ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
-      startedAvg = true;
+      if (v == null) { previous = null; return; }
+      if (previous) {
+        svg.append(svgEl('line', {x1: x(previous.i), y1: y(previous.v),
+          x2: x(i), y2: y(v), stroke: '#ffcf40', 'stroke-width': 4.5,
+          'stroke-dasharray': '9 5', 'stroke-linecap': 'round',
+          opacity: '1', 'vector-effect': 'non-scaling-stroke'}));
+      }
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4.2, fill: '#ffcf40',
+        stroke: '#101820', 'stroke-width': 1.5}));
+      previous = {i, v};
     });
-    if (startedAvg) {
-      svg.append(svgEl('path', {d: ap, fill: 'none', stroke: '#ffffff', 'stroke-width': 4.2,
-        'stroke-dasharray': '10 5', 'stroke-linecap': 'round', opacity: '1',
-        'vector-effect': 'non-scaling-stroke'}));
-      cum.forEach((v, i) => {
-        if (v == null) return;
-        svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 3.2, fill: '#ffffff',
-          stroke: '#101820', 'stroke-width': 1.4}));
-      });
-    }
-    svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffffff',
-      style: 'font-size:12px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
+    svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffcf40',
+      style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
   }
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
     {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
