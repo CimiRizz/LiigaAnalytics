@@ -2639,12 +2639,6 @@ function renderCompare() {
       fig.addEventListener('dragend', () => { draggingPlayerKey = null; });
       if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; img.style.cssText = 'width:min(100%,76px);height:auto;aspect-ratio:1;object-fit:cover;object-position:top center;border-radius:50%'; fig.append(img); }
       fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
-      const remove = el('button', '×');
-      remove.type = 'button';
-      remove.title = 'Poista vertailusta';
-      remove.style.cssText = 'border:0;border-radius:50%;width:28px;height:28px;background:#762d2d;color:white;font-size:19px;cursor:pointer';
-      remove.addEventListener('click', () => removePlayer(p.key));
-      fig.append(remove);
       faces.append(fig);
     });
     if (!selectedPlayerKeys.size) { const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'); faces.append(emptyNote); }
