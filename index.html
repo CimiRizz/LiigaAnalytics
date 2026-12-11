@@ -2550,13 +2550,13 @@ function renderCompare() {
   const pickWrap = el('div', undefined, 'pick-wrap');
   pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
   const roleRow = el('div', undefined, 'cmp-ctrl');
-  roleRow.append(el('span', '1. Pelaajarooli', 'ctrl-lab'), roleSel);
+  roleRow.append(roleSel);
   const available = el('div');
   available.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%';
   const faces = el('div', undefined, 'faces');
   faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;padding:12px;border:1px dashed #69717b;border-radius:12px';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
-  pickWrap.append(roleRow, el('div', '2. Lisää pelaajia vertailuun – klikkaa tai vedä pelaaja alas', 'note'), available,
+  pickWrap.append(roleRow, el('div', 'Lisää pelaajia vertailuun – klikkaa tai vedä pelaaja alas', 'note'), available,
     el('div', 'Vertailussa – vedä pelaaja takaisin ylös tai paina ×', 'note'), faces);
   head.append(pickWrap);
   card.append(head);
