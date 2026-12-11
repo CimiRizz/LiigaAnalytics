@@ -746,7 +746,7 @@ function gamePoints(g) {
 
 function lineChart({values, min, max, labels, color = GOLD, dots = true, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
-                    yFmt = null, zeroLine = false, yTicks = null}) {
+                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null}) {
   const W = 640, H = height, L = 40, R = 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -790,7 +790,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, height 
     if (startedAvg) svg.append(svgEl('path', {d: ap, fill: 'none', stroke: '#ffffff', 'stroke-width': 2.8,
       'stroke-dasharray': '8 4', opacity: '1'}));
     svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffffff',
-      style: 'font-size:12px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${fmtY(mean)}`));
+      style: 'font-size:12px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
   }
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
     {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
@@ -1872,7 +1872,7 @@ function renderHome() {
                            {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])})]);
     cards.push(['form', chartCard('Ottelupisteet (3 = varsinaisen ajan voitto)',
       lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels, color: GOLD, height: 210,
-        avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0)}),
+        avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0), avgFmt: v => nf(v, 1)}),
       {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} p · ${arr.filter(g => g.won).length}–${arr.filter(g => !g.won).length}`,
        legend: legendLine([{name: '3 = RT-voitto', color: GOLD},
                            {name: '2 = JA/VL-voitto', color: GOLD},
