@@ -1263,10 +1263,10 @@ function radar(items, compare, opts) {
 function shotLegend(onChange) {
   const box = el('div', undefined, 'legend legend-filter');
   const items = [
-    ['goal', 'Maali', '#ffd21e', '#ff2020'],
-    ['saved', 'Torjuttu', '#0d0d0d', '#22c55e'],
-    ['blocked', 'Blokattu', '#0d0d0d', '#3b82f6'],
-    ['missed', 'Ohilaukaus', '#0d0d0d', '#ffffff'],
+    ['goal', 'Maali', '#00ff3b', '#00ff3b'],
+    ['saved', 'Torjuttu', '#ffd21e', '#ffd21e'],
+    ['blocked', 'Blokattu', '#8b0000', '#8b0000'],
+    ['missed', 'Ohilaukaus', '#ff2020', '#ff2020'],
   ];
   const active = new Set(items.map(([k]) => k));
   items.forEach(([key, label, fill, stroke]) => {
@@ -3020,28 +3020,15 @@ function rink(points, opts) {
     stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke'});
   attackLabel.textContent = opponentAttack ? 'VASTUSTAJA HYÖKKÄÄ ←' : 'KALPA HYÖKKÄÄ →';
   svg.append(attackLabel);
-  /* pisteet: maali = kultainen, torjuttu = vihreä reunus,
-     blokattu = sininen reunus, ohilaukaus = valkoinen reunus.
-     YV-laukaukset merkitään keltaisella korostusrenkaalla. */
-  const RING = {saved: '#22c55e', blocked: '#3b82f6', missed: '#ffffff'};
+  /* Yhtenäisväriset laukauspisteet: maali vihreä, torjuttu keltainen,
+     blokattu tummanpunainen ja ohilaukaus kirkkaanpunainen. */
+  const POINT_COLOR = {goal: '#00ff3b', saved: '#ffd21e', blocked: '#8b0000', missed: '#ff2020'};
   pts.forEach(p => {
     const cx = X(p.x / RINK.w * LW), cy = Y(p.y / RINK.h * LH);
-    const pp = p.sit === 'PowerplayShot';
-    if (pp) {
-      /* ylivoimakorostus: kultainen hehkurengas pisteen alla */
-      svg.append(svgEl('circle', {cx, cy, r: 8.5, fill: 'rgba(255,210,30,.22)',
-        stroke: '#ffd21e', 'stroke-width': 1.6}));
-    }
-    if (p.goal) {
-      /* KalPan maalit keltaisella, vastustajan maalit kirkkaanpunaisella. */
-      const goalColor = String(p.team) === String(TEAM_ID) ? '#ffd21e' : '#ff2020';
-      svg.append(svgEl('circle', {cx, cy, r: 5, fill: goalColor, stroke: '#15181a', 'stroke-width': 1.6}));
-      if (pp) svg.append(svgEl('circle', {cx, cy, r: 6.4, fill: 'none', stroke: goalColor, 'stroke-width': 1.2, 'stroke-dasharray': '2 2'}));
-      return;
-    }
-    const kind = p.blocked ? 'blocked' : (p.saved ? 'saved' : 'missed');
-    svg.append(svgEl('circle', {cx, cy, r: 3.2, fill: 'rgba(13,13,13,.55)',
-      stroke: RING[kind], 'stroke-width': 1.8}));
+    const kind = p.goal ? 'goal' : (p.blocked ? 'blocked' : (p.saved ? 'saved' : 'missed'));
+    const color = POINT_COLOR[kind];
+    svg.append(svgEl('circle', {cx, cy, r: p.goal ? 5 : 3.2, fill: color,
+      stroke: color, 'stroke-width': 1.2}));
   });
   return svg;
 }
