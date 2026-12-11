@@ -2862,62 +2862,97 @@ function rink(points, opts) {
   const Y = m => MY + m * S;
   const RED = '#c9302c', BLUE = '#2f6fbf', LINE = '#b9c0c6';
 
-  /* ---------- kaukalon pohja ---------- */
-  const cr = 8.5;                             // kulman kaarevuussäde
+  /* ---------- virallinen IIHF-kaukalopohja ---------- */
+  /* Laukaisudata on 1000 x 500 -koordinaatistossa eli 60 x 30 m. */
+  const cr = 8.5;
+  const goalL = 4, goalR = LW - 4;
+  const blueL = 22.86, blueR = LW - 22.86;
+  const centerX = LW / 2;
+  const endSpotX = 10;                         // 6 m maaliviivasta
+  const spotY = (LH - 14) / 2;                // päätypisteet 14 m välein
+  const neutralX = [blueL + 1.5, blueR - 1.5];
+  const faceoffRadius = 4.5;
+  const lineRed = '#d3262d', lineBlue = '#2469bd';
+
+  /* Jääpinta ja pyöristetyt päätykulmat (IIHF: säde 7,0–8,5 m). */
   const outline = `M${X(cr)} ${Y(0)} H${X(LW - cr)} A${cr * S} ${cr * S} 0 0 1 ${X(LW)} ${Y(cr)} ` +
     `V${Y(LH - cr)} A${cr * S} ${cr * S} 0 0 1 ${X(LW - cr)} ${Y(LH)} H${X(cr)} ` +
     `A${cr * S} ${cr * S} 0 0 1 ${X(0)} ${Y(LH - cr)} V${Y(cr)} A${cr * S} ${cr * S} 0 0 1 ${X(cr)} ${Y(0)} Z`;
-  svg.append(svgEl('path', {d: outline, fill: '#f7f8fa', stroke: LINE, 'stroke-width': 2}));
+  svg.append(svgEl('path', {d: outline, fill: '#fbfcfd', stroke: '#343a40', 'stroke-width': 2.2}));
 
-  /* maaliviivat 4 m päätyrajasta, siniviivat 22,86 m päädystä */
-  const goalL = 4, goalR = LW - 4, blueL = 22.86, blueR = LW - 22.86;
-  /* Aloituspisteiden sijainnit kaukalon mittojen mukaan. */
-  const foY = [6.05, LH - 6.05];
-  const foL = 17.23, foR = LW - 17.23;
+  /* Maaliviivat kulkevat koko kentän leveydeltä; siniviivat ja keskiviiva ovat 30 cm. */
+  [goalL, goalR].forEach(gx => svg.append(svgEl('line', {
+    x1: X(gx), y1: Y(0), x2: X(gx), y2: Y(LH),
+    stroke: lineRed, 'stroke-width': .9
+  })));
+  [blueL, blueR].forEach(bx => svg.append(svgEl('line', {
+    x1: X(bx), y1: Y(0), x2: X(bx), y2: Y(LH),
+    stroke: lineBlue, 'stroke-width': 3.3
+  })));
+  svg.append(svgEl('line', {
+    x1: X(centerX), y1: Y(0), x2: X(centerX), y2: Y(LH),
+    stroke: lineRed, 'stroke-width': 3.3
+  }));
 
-  /* ---------- kenttäviivat ---------- */
-  svg.append(svgEl('line', {x1: X(LW / 2), y1: Y(0), x2: X(LW / 2), y2: Y(LH),
-    stroke: RED, 'stroke-width': 2.5}));
-  [blueL, blueR].forEach(bx => svg.append(svgEl('line', {x1: X(bx), y1: Y(0), x2: X(bx), y2: Y(LH),
-    stroke: BLUE, 'stroke-width': 2})));
-  [goalL, goalR].forEach(gx => svg.append(svgEl('line', {x1: X(gx), y1: Y(LH / 2 - 3), x2: X(gx),
-    y2: Y(LH / 2 + 3), stroke: RED, 'stroke-width': 1.6})));
+  /* Keskialueen sininen aloitusympyrä. */
+  svg.append(svgEl('circle', {cx: X(centerX), cy: Y(LH / 2), r: faceoffRadius * S,
+    fill: 'none', stroke: lineBlue, 'stroke-width': 1.8}));
+  svg.append(svgEl('circle', {cx: X(centerX), cy: Y(LH / 2), r: 1.5,
+    fill: lineBlue, stroke: '#ffffff', 'stroke-width': .5}));
 
-  /* b-pisteiden väliset katkoviivat */
-  foY.forEach(fy => svg.append(svgEl('line', {x1: X(foL), y1: Y(fy), x2: X(foR), y2: Y(fy),
-    stroke: RED, 'stroke-width': 1.1, 'stroke-dasharray': '6 6', opacity: '.5'})));
-
-  /* ---------- aloitusympyrät ja -pisteet ---------- */
-  const foCircles = [[LW / 2, LH / 2, 4.5], [foL, foY[0], 4.5], [foR, foY[0], 4.5],
-                     [foL, foY[1], 4.5], [foR, foY[1], 4.5]];
-  foCircles.forEach(([cx, cy, r]) => {
-    svg.append(svgEl('circle', {cx: X(cx), cy: Y(cy), r: r * S, fill: 'none', stroke: BLUE,
-      'stroke-width': 1.4, opacity: '.75'}));
+  /* Päätyalueiden neljä aloitusympyrää ja -pistettä. */
+  [endSpotX, LW - endSpotX].forEach(sx => {
+    [spotY, LH - spotY].forEach(sy => {
+      svg.append(svgEl('circle', {cx: X(sx), cy: Y(sy), r: faceoffRadius * S,
+        fill: 'none', stroke: lineRed, 'stroke-width': 1.8}));
+      svg.append(svgEl('circle', {cx: X(sx), cy: Y(sy), r: 3.3,
+        fill: lineRed, stroke: '#ffffff', 'stroke-width': .5}));
+      /* Aloitusympyrän ulkoreunan poikkiviivat. */
+      [-1, 1].forEach(side => svg.append(svgEl('line', {
+        x1: X(sx + side * 4.18), y1: Y(sy - .85),
+        x2: X(sx + side * 4.18), y2: Y(sy + .85),
+        stroke: lineRed, 'stroke-width': 1.5
+      })));
+    });
   });
-  [[LW / 2, LH / 2], [foL, foY[0]], [foR, foY[0]], [foL, foY[1]], [foR, foY[1]]].forEach(([cx, cy]) =>
-    svg.append(svgEl('circle', {cx: X(cx), cy: Y(cy), r: 2.4, fill: RED})));
 
-  /* ---------- maalialueet ja maalit ---------- */
+  /* Neljä neutraalialueen aloituspistettä 1,5 m siniviivoista. */
+  neutralX.forEach(sx => [spotY, LH - spotY].forEach(sy => {
+    svg.append(svgEl('circle', {cx: X(sx), cy: Y(sy), r: 3.3,
+      fill: lineRed, stroke: '#ffffff', 'stroke-width': .5}));
+  }));
+
+  /* Maalivahdin alue: D-muotoinen, vaaleansininen alue punaisella rajaviivalla. */
   [0, 1].forEach(side => {
     const gl = side === 0 ? goalL : goalR;
-    const dir = side === 0 ? 1 : -1;
-    const creaseR = 1.8;                     // maalivahdin alueen säde 1,8 m
-    const postHalf = 0.915;                   // maalin leveys 1,83 m
     const sweep = side === 0 ? 1 : 0;
-    /* Puoliympyrän muotoinen maalivahdin alue, suoraan maaliviivaan rajautuen. */
+    const creaseR = 1.8;
+    const postHalf = .915;
     svg.append(svgEl('path', {
       d: `M${X(gl)} ${Y(LH / 2 - creaseR)} A${creaseR * S} ${creaseR * S} 0 0 ${sweep} ${X(gl)} ${Y(LH / 2 + creaseR)} Z`,
-      fill: 'rgba(47,111,191,.20)', stroke: BLUE, 'stroke-width': 1.6}));
-    /* Maaliverkko maaliviivan takana: kaareva takarunko ja ylä-/alaputket. */
-    const back = gl - dir * 0.85;
+      fill: 'rgba(77,160,225,.28)', stroke: lineRed, 'stroke-width': 1.6
+    }));
+
+    /* Maalikehikko ja verkon kaareva takaosa päätyrajan takana. */
+    const dir = side === 0 ? -1 : 1;
+    const back = gl + dir * 1.0;
     svg.append(svgEl('path', {
-      d: `M${X(gl)} ${Y(LH / 2 - postHalf)} L${X(back)} ${Y(LH / 2 - postHalf * .72)} A${0.95 * S} ${0.95 * S} 0 0 ${side === 0 ? 0 : 1} ${X(back)} ${Y(LH / 2 + postHalf * .72)} L${X(gl)} ${Y(LH / 2 + postHalf)}`,
-      fill: 'rgba(201,48,44,.08)', stroke: RED, 'stroke-width': 1.5}));
-    /* Tolpat näkyvät erillisinä punaisina päätepisteinä maaliviivalla. */
+      d: `M${X(gl)} ${Y(LH / 2 - postHalf)} L${X(back)} ${Y(LH / 2 - .68)} A${.82 * S} ${.82 * S} 0 0 ${side === 0 ? 0 : 1} ${X(back)} ${Y(LH / 2 + .68)} L${X(gl)} ${Y(LH / 2 + postHalf)}`,
+      fill: 'rgba(211,38,45,.07)', stroke: lineRed, 'stroke-width': 1.6
+    }));
     [LH / 2 - postHalf, LH / 2 + postHalf].forEach(py =>
-      svg.append(svgEl('circle', {cx: X(gl), cy: Y(py), r: 2.4, fill: RED, stroke: '#ffffff', 'stroke-width': .7})));
-    svg.append(svgEl('line', {x1: X(gl), y1: Y(LH / 2 - postHalf), x2: X(gl), y2: Y(LH / 2 + postHalf),
-      stroke: RED, 'stroke-width': 2.2}));
+      svg.append(svgEl('circle', {cx: X(gl), cy: Y(py), r: 2.6,
+        fill: lineRed, stroke: '#ffffff', 'stroke-width': .7})));
+  });
+
+  /* Maalivahdin rajoitusalueet maalin takana: 6,8 m maaliviivalla ja 8,6 m päädyssä. */
+  [goalL, goalR].forEach((gx, side) => {
+    const innerHalf = 3.4, outerHalf = 4.3;
+    const backX = side === 0 ? 0 : LW;
+    svg.append(svgEl('path', {
+      d: `M${X(gx)} ${Y(LH / 2 - innerHalf)} L${X(backX)} ${Y(LH / 2 - outerHalf)} M${X(backX)} ${Y(LH / 2 + outerHalf)} L${X(gx)} ${Y(LH / 2 + innerHalf)}`,
+      fill: 'none', stroke: lineRed, 'stroke-width': 1.2, opacity: '.8'
+    }));
   });
 
   /* ---------- laukaukset ---------- */
