@@ -274,6 +274,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .legend-line-row{display:flex;gap:14px;flex-wrap:wrap;line-height:1.2}
 .legend-line span:before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
 .legend-line span.dashed:before{height:0;border-top:2px dashed var(--c);border-radius:0;background:none}
+.legend-line span.marker:before{width:8px;height:8px;border-radius:50%;background:var(--c);vertical-align:middle}
 .donut{display:grid;place-items:center;gap:2px}
 .donut .val{font-size:26px;font-weight:900;letter-spacing:-.02em}
 .donut small{color:var(--muted);font-size:11.5px}
@@ -975,6 +976,7 @@ function legendLine(series, splitAt = null) {
     const sp = el('span', s.name);
     sp.style.setProperty('--c', s.color || SERIES[(offset + i) % SERIES.length]);
     if (s.dashed) sp.className = 'dashed';
+    if (s.marker) sp.classList.add('marker');
     parent.append(sp);
   });
   if (splitAt != null) {
@@ -1885,10 +1887,10 @@ function renderHome() {
        legend: legendLine([{name: 'Luisteluteho', color: '#55b9ff'},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
                            {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
-                           {name: '3 p', color: '#39ff14'},
-                           {name: '2 p', color: '#137a3a'},
-                           {name: '1 p', color: '#8b1e2d'},
-                           {name: '0 p', color: '#ff3030'}], 3)})]);
+                           {name: '3 p', color: '#39ff14', marker: true},
+                           {name: '2 p', color: '#137a3a', marker: true},
+                           {name: '1 p', color: '#8b1e2d', marker: true},
+                           {name: '0 p', color: '#ff3030', marker: true}], 3)})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65, labels, color: COLD, height: 280,
         dotColors: arr.map(gameResultColor),
@@ -1897,8 +1899,8 @@ function renderHome() {
       {value: pct(avg(arr.map(g => g.possession))),
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
-                           {name: '3 p', color: '#39ff14'}, {name: '2 p', color: '#137a3a'},
-                           {name: '1 p', color: '#8b1e2d'}, {name: '0 p', color: '#ff3030'}])})]);
+                           {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
+                           {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}])})]);
     cards.push(['shots', chartCard('Laukaukset',
       lineChart({values: arr.map(g => g.shots), min: 15, max: 75,
         labels: gameNumbers, dates, highlightAdjacentDays: true,
@@ -1909,8 +1911,8 @@ function renderHome() {
        legend: legendLine([{name: 'Laukaukset', color: '#e6e6e6'},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
                            {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
-                           {name: '3 p', color: '#39ff14'}, {name: '2 p', color: '#137a3a'},
-                           {name: '1 p', color: '#8b1e2d'}, {name: '0 p', color: '#ff3030'}])})]);
+                           {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
+                           {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}])})]);
     cards.push(['goals', chartCard('Maalit ja päästetyt maalit (ka.)',
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
