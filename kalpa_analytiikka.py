@@ -2064,7 +2064,7 @@ function renderPlayerProfile(root, key) {
   const backBar = el('div', undefined, 'back-bar');
   const back = el('a', '← Pelaajat', 'more back-right');
   back.href = '#pelaajat';
-  back.onclick = e => { e.preventDefault(); goTo('#pelaajat'); };
+  back.onclick = e => { e.preventDefault(); goTo('#vertailut'); };
   backBar.append(back);
   root.append(backBar);
 
@@ -2562,9 +2562,9 @@ function renderPlayers() {
         p.jersey,
         (() => {
           const a = el('a', `${p.first ? p.first + ' ' : ''}${p.name}`);
-          a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
+          a.href = '#vertailut?pelaaja=' + encodeURIComponent(p.key);
           a.className = 'player-link';
-          a.onclick = e => { e.preventDefault(); goTo('#pelaajat', {player: p.key}); };
+          a.onclick = e => { e.preventDefault(); goTo('#vertailut', {player: p.key}); };
           return a;
         })(),
         p.role,
@@ -2836,7 +2836,7 @@ function renderGames() {
       const rows = list.map(p => [p.jersey,
         (() => { const a = el('a', p.name, 'player-link');
                  a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
-                 a.onclick = e => { e.preventDefault(); goTo('pelaajat', {player: p.key}); }; return a; })(),
+                 a.onclick = e => { e.preventDefault(); goTo('vertailut', {player: p.key}); }; return a; })(),
         p.roleLabel || (p.is_defender ? 'P' : 'H'),
         timeText(p.ice), p.distance == null ? '—' : nf(p.distance, 0),
         rankedNode(nf(p.rate), list.map(x => x.rate), p.rate),
@@ -3300,13 +3300,16 @@ function renderSettings() {
 
 /* ================= navigointi ================= */
 let HASH_STATE = {};
-const VIEWS = ['etusivu', 'pelaajat', 'ottelut', 'graafit', 'vertailut', 'asetukset'];
-const RENDER = {etusivu: renderHome, pelaajat: renderPlayers, ottelut: renderGames,
-  graafit: renderGraphs, vertailut: renderCompare, asetukset: renderSettings};
+const VIEWS = ['etusivu', 'ottelut', 'vertailut', 'asetukset'];
+const RENDER = {etusivu: renderHome, ottelut: renderGames,
+  vertailut: () => HASH_STATE && HASH_STATE.player
+    ? renderPlayerProfile(document.querySelector('#view-vertailut'), HASH_STATE.player)
+    : renderCompare(),
+  asetukset: renderSettings};
 let lastView = null;
 
 function show() {
-  /* osoite kantaa valinnan: #pelaajat?pelaaja=<avain> tai #ottelut?ottelu=<id> */
+  /* osoite kantaa valinnan: #vertailut?pelaaja=<avain> tai #ottelut?ottelu=<id> */
   const raw = location.hash.slice(1) || 'etusivu';
   const parts = raw.split('?');
   const view = VIEWS.includes(parts[0]) ? parts[0] : 'etusivu';
@@ -3508,10 +3511,10 @@ def report(games, season, standing):
     logo_html = f'<img src="{escape(logo)}" alt="{TEAM_NAME}">' if logo else ""
     nav = "".join(
         f'<a href="#{key}" data-view="{key}">{text}</a>'
-        for key, text in (("etusivu", "Etusivu"), ("pelaajat", "Pelaajat"), ("ottelut", "Ottelut"),
-                          ("graafit", "Graafit"), ("vertailut", "Vertailut"), ("asetukset", "Asetukset")))
+        for key, text in (("etusivu", "Joukkueen statistiikka"), ("ottelut", "Ottelukohtaiset analyysit"),
+                          ("vertailut", "Pelaaja analyysit"), ("asetukset", "Asetukset")))
     sections = "".join(f'<section id="view-{key}"{" hidden" if key != "etusivu" else ""}></section>'
-                       for key in ("etusivu", "pelaajat", "ottelut", "graafit", "vertailut", "asetukset"))
+                       for key in ("etusivu", "ottelut", "vertailut", "asetukset"))
     return f"""<!doctype html>
 <html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
