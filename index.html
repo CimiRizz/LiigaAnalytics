@@ -270,7 +270,8 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .chart .axis{stroke:#3a3a3a;stroke-width:1}
 .chart .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .radar-chart{width:100%!important;max-width:100%!important;margin:8px auto 12px;display:block}
-.legend-line{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend-line{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend-line-row{display:flex;gap:14px;flex-wrap:wrap}
 .legend-line span:before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
 .legend-line span.dashed:before{height:0;border-top:2px dashed var(--c);border-radius:0;background:none}
 .donut{display:grid;place-items:center;gap:2px}
@@ -968,14 +969,23 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
   return svg;
 }
 
-function legendLine(series) {
+function legendLine(series, splitAt = null) {
   const lg = el('div', undefined, 'legend-line');
-  series.forEach((s, i) => {
+  const addItems = (parent, items, offset) => items.forEach((s, i) => {
     const sp = el('span', s.name);
-    sp.style.setProperty('--c', s.color || SERIES[i % SERIES.length]);
+    sp.style.setProperty('--c', s.color || SERIES[(offset + i) % SERIES.length]);
     if (s.dashed) sp.className = 'dashed';
-    lg.append(sp);
+    parent.append(sp);
   });
+  if (splitAt != null) {
+    const first = el('div', undefined, 'legend-line-row');
+    const second = el('div', undefined, 'legend-line-row');
+    addItems(first, series.slice(0, splitAt), 0);
+    addItems(second, series.slice(splitAt), splitAt);
+    lg.append(first, second);
+  } else {
+    addItems(lg, series, 0);
+  }
   return lg;
 }
 
@@ -1878,7 +1888,7 @@ function renderHome() {
                            {name: '3 p', color: '#39ff14'},
                            {name: '2 p', color: '#137a3a'},
                            {name: '1 p', color: '#8b1e2d'},
-                           {name: '0 p', color: '#ff3030'}])})]);
+                           {name: '0 p', color: '#ff3030'}], 3)})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65, labels, color: COLD, height: 280,
         dotColors: arr.map(gameResultColor),
