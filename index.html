@@ -1881,7 +1881,7 @@ function renderHome() {
     const cards = [];
     cards.push(['rate', chartCard('Luisteluteho (m/min)',
       lineChart({values: arr.map(g => teamRate([g])), min: 215, max: 260, labels: gameNumbers, dates,
-        highlightAdjacentDays: true, height: 210, color: '#55b9ff',
+        highlightAdjacentDays: true, height: 280, color: '#55b9ff',
         dotColors: arr.map(gameResultColor)}),
       {value: nf(teamRate(arr)),
        legend: legendLine([{name: 'Luisteluteho', color: '#55b9ff'},
