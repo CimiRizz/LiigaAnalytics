@@ -1353,7 +1353,7 @@ function shotMapCard(scopeLabel, opts) {
   /* erävalinta kaukalokartalle */
   const periodSel = el('select');
   periodSel.id = 'shotPeriodPick';
-  [['all', 'Kaikki erät'], ['1', '1. erä'], ['2', '2. erä'], ['3', '3. erä'], ['4', 'Jatkoaika']];
+  [['all', 'Kaikki erät'], ['1', '1. erä'], ['2', '2. erä'], ['3', '3. erä'], ['4', 'Jatkoaika']]
     .forEach(([v, t]) => { const op = el('option', t); op.value = v; periodSel.append(op); });
   headCtrl.append(periodSel);
   head.append(headCtrl);
