@@ -2240,9 +2240,21 @@ function matchAnalysisCard() {
         ['Kiekonhallinta', pct(g.possession), g.possession == null ? '—' : pct(100 - g.possession)],
         ['m/min', nf(teamRate([g])), '—'],
       ])],
-      ['Maalivahti', () => g.goalie ? table(['Maalivahti', 'Torjunnat', 'Päästetyt', 'Torjunta-%'], [
-        [g.goalie.name || '—', g.goalie.saves, g.goalie.conceded, pct(g.goalie.save_pct)]])
-        : el('p', 'Maalivahtitilastoja ei ole saatavilla.', 'empty')],
+      ['Maalivahti', () => {
+        const pane = el('div');
+        pane.append(g.goalie ? table(['Maalivahti', 'Torjunnat', 'Päästetyt', 'Torjunta-%'], [
+          [g.goalie.name || '—', g.goalie.saves, g.goalie.conceded, pct(g.goalie.save_pct)]])
+          : el('p', 'Maalivahtitilastoja ei ole saatavilla.', 'empty'));
+        const rinkWrap = el('div', undefined, 'rink-wrap');
+        const ours = shotsOf([g], {teamId: g.teamId || TEAM_ID});
+        const all = shotsOf([g], {});
+        const opponentShots = all.filter(p => !ours.some(q =>
+          q.x === p.x && q.y === p.y && q.time === p.time));
+        rinkWrap.append(rink(opponentShots));
+        pane.append(chartCard('Vastustajan laukaukset ja maalit', rinkWrap,
+          {legend: shotLegend()}));
+        return pane;
+      }],
       ['Laukaisukartta', () => {
         const box = el('div');
         const pts = shotsOf([g], {teamId: g.teamId || TEAM_ID});
