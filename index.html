@@ -860,7 +860,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     /* Keskiarvon numeroarvoa ei näytetä kuvaajassa; keskiarvokäyrä säilyy. */
   }
   /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
-  if (highlightAdjacentDays) {
+  if (highlightAdjacentDays && showSeries) {
     for (let i = 1; i < values.length; i++) {
       if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
       const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
@@ -1017,7 +1017,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false, showMissingDots = true, zeroLine = false}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false, showMissingDots = true, zeroLine = false, showAvgLine = true, showSeries = true}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -1056,7 +1056,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
   }
   /* Kaikissa graafeissa sama kumulatiivisen keskiarvon tyyli:
      keltainen, paksu katkoviiva ja pyöreät merkit. Arvot oikeaan yläkulmaan. */
-  series.filter(sr => sr.avg).forEach((sr, si) => {
+  if (showAvgLine) series.filter(sr => sr.avg).forEach((sr, si) => {
     const avgColor = sr.avgColor || '#ffcf40';
     const cum = cumulativeAvg(sr.values);
     const mean = cum.filter(v => v != null).slice(-1)[0];
@@ -1076,7 +1076,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     });
     /* Keskiarvon numeroarvoa ei näytetä kuvaajassa; keskiarvokäyrä säilyy. */
   });
-  series.forEach((s, si) => {
+  if (showSeries) series.forEach((s, si) => {
     const color = s.color || SERIES[si % SERIES.length];
     let path = '', started = false;
     s.values.forEach((v, i) => {
@@ -1090,7 +1090,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
       svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color, stroke: color, 'stroke-width': 1.2}));
     });
   });
-  if (dotsOnTop) series.forEach((s, si) => {
+  if (showSeries && dotsOnTop) series.forEach((s, si) => {
     const color = s.color || SERIES[si % SERIES.length];
     s.values.forEach((v, i) => {
       if (v == null) return;
@@ -1098,7 +1098,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     });
   });
   /* Puuttuvat sarja-arvot voidaan merkitä mustalla pisteellä; henkilökohtaisissa tilastoissa tämä voidaan piilottaa, kun pelaaja ei pelannut. */
-  if (showMissingDots) series.forEach(sr => sr.values.forEach((v, i) => {
+  if (showMissingDots && showSeries) series.forEach(sr => sr.values.forEach((v, i) => {
     if (v != null) return;
     let before = i - 1, after = i + 1;
     while (before >= 0 && sr.values[before] == null) before--;
@@ -1870,6 +1870,11 @@ function renderHome() {
   [['kaikki', 'Koko kausi'], ['10', '10 viimeisintä'], ['5', '5 viimeisintä']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; winSel.append(o); });
   const metricSel = el('select');
+  const timelineModeSel = el('select');
+  [['games', 'Ottelukohtaiset pisteet'], ['average', 'Kumulatiivinen keskiarvo']].forEach(([v, t]) => { const o = el('option', t); o.value = v; timelineModeSel.append(o); });
+  timelineModeSel.value = 'games';
+  timelineModeSel.style.cssText = 'width:100%;max-width:260px;min-width:0;box-sizing:border-box;margin:0 0 8px;text-align:left';
+  timelineModeSel.addEventListener('change', () => paint());
   metricSel.id = 'graphMetric';
   [['kaikki', 'Kaikki käyrät'], ['rate', 'Luisteluteho (m/min)'], ['possession', 'Kiekonhallinta (%)'],
    ['shots', 'Laukaukset'], ['goals', 'Maalit ja päästetyt maalit'], ['faceoff', 'Aloitusvoitot (%)'],
@@ -2883,13 +2888,16 @@ function renderCompare() {
       if (hi <= lo) hi = lo + 1;
       const fmtMetric = v => ['passPct','corsiPct','savePct'].includes(metric) ? pct(v)
         : nf(v, metric === 'ice' || metric === 'rate' ? 1 : 0);
+      timelineBox.append(timelineModeSel);
       timelineBox.append(chartCard(
         `Ottelukohtainen kehitys · ${metricName} (${metricUnit})`,
         multiLineChart({
           labels: scope.map((g, i) => String(i + 1)), dates: scope.map(g => g.iso),
           highlightAdjacentDays: true, min: lo, max: hi,
           dotColors: scope.map(gameResultColor), series: perGameSeries, height: 270,
-          showMissingDots: false, zeroLine: metric === 'pm'
+          showMissingDots: false, zeroLine: metric === 'pm',
+          showAvgLine: timelineModeSel.value === 'average',
+          showSeries: timelineModeSel.value === 'games'
         }),
         {value: perGameSeries.map(sr => {
           const vals = sr.values.filter(v => v != null);
