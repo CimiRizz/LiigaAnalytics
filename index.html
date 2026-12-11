@@ -810,13 +810,14 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     cum.forEach((v, i) => {
       if (v == null) { previous = null; return; }
       if (previous) {
-        svg.append(svgEl('line', {x1: x(previous.i), y1: y(previous.v),
-          x2: x(i), y2: y(v), stroke: '#ffcf40', 'stroke-width': 4.5,
-          'stroke-dasharray': '9 5', 'stroke-linecap': 'round',
-          opacity: '1', 'vector-effect': 'non-scaling-stroke'}));
+        const segment = {x1: x(previous.i), y1: y(previous.v), x2: x(i), y2: y(v),
+          'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke'};
+        svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 10, opacity: '.98'}));
+        svg.append(svgEl('line', {...segment, stroke: '#ffcf40', 'stroke-width': 6.5,
+          'stroke-dasharray': '10 5', opacity: '1'}));
       }
-      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4.2, fill: '#ffcf40',
-        stroke: '#101820', 'stroke-width': 1.5}));
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 5.2, fill: '#ffcf40',
+        stroke: '#101820', 'stroke-width': 2}));
       previous = {i, v};
     });
     svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffcf40',
@@ -1877,13 +1878,25 @@ function renderHome() {
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65, labels, color: COLD, height: 280,
         dotColors: arr.map(gameResultColor),
-        avgLine: true, avgLabel: 'kum. ka. ', yFmt: v => nf(v, 0), yTicks: [40, 50, 60]}),
+        avgLine: true, avgLabel: 'kum. ka. ', avgColor: '#ffcf40',
+        yFmt: v => nf(v, 0), yTicks: [40, 50, 60]}),
       {value: pct(avg(arr.map(g => g.possession))),
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
-                           {name: 'Kumulatiivinen keskiarvo', color: GREY, dashed: true}])})]);
+                           {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
+                           {name: '3 p', color: '#39ff14'}, {name: '2 p', color: '#137a3a'},
+                           {name: '1 p', color: '#8b1e2d'}, {name: '0 p', color: '#ff3030'}])})]);
     cards.push(['shots', chartCard('Laukaukset',
       lineChart({values: arr.map(g => g.shots), min: 15, max: 75,
-        labels, color: '#e6e6e6', height: 210, yFmt: v => nf(v, 0), yTicks: [15, 30, 45, 60, 75], dotColors: arr.map(gameResultColor)}), {value: nf(avg(arr.map(g => g.shots)))})]);
+        labels: gameNumbers, dates, highlightAdjacentDays: true,
+        color: '#e6e6e6', height: 210, yFmt: v => nf(v, 0),
+        yTicks: [15, 30, 45, 60, 75], dotColors: arr.map(gameResultColor),
+        avgLine: true, avgLabel: 'kum. ka. ', avgColor: '#ffcf40'}),
+      {value: nf(avg(arr.map(g => g.shots))),
+       legend: legendLine([{name: 'Laukaukset', color: '#e6e6e6'},
+                           {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
+                           {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
+                           {name: '3 p', color: '#39ff14'}, {name: '2 p', color: '#137a3a'},
+                           {name: '1 p', color: '#8b1e2d'}, {name: '0 p', color: '#ff3030'}])})]);
     cards.push(['goals', chartCard('Maalit ja päästetyt maalit (ka.)',
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
