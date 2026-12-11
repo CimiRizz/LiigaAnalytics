@@ -1727,9 +1727,6 @@ function shotMapCard(scopeLabel, opts) {
   const statRow = el('div', undefined, 'shot-stat-row');
   statRow.append(stat);
 
-  /* otteluvalikko ja muut suodattimet samalle riville */
-  const headCtrl = el('div', undefined, 'cardhead-ctrl shot-filter-row');
-
   /* otteluvalikko: koko kausi, kotipelit, vieraspelit tai yksittäinen ottelu */
   const venueSel = el('select');
   venueSel.id = 'shotGamePick';
@@ -1743,7 +1740,6 @@ function shotMapCard(scopeLabel, opts) {
     og.append(op);
   });
   venueSel.append(og);
-  head.append(headCtrl);
   card.append(head, statRow);
 
   let window_ = 'kaikki';
