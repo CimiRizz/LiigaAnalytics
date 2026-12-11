@@ -1883,7 +1883,7 @@ function renderHome() {
                            {name: 'Alivoima', color: COLD},
                            {name: 'Alivoima (kum. ka.)', color: COLD, dashed: true}])})]);
     cards.push(['corsi', chartCard('CF% ja 5v5 CF%',
-      multiLineChart({labels, min: 0, max: 100, dotColors: arr.map(gameResultColor),
+      multiLineChart({labels, min: 25, max: 75, dotColors: arr.map(gameResultColor),
         series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
                  {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#ff9f43', avg: true}], height: 210}),
       {legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}])})]);
