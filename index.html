@@ -2570,7 +2570,7 @@ function renderCompare() {
   const pickWrap = el('div', undefined, 'pick-wrap');
   pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
   const pickerRow = el('div');
-  pickerRow.style.cssText = 'display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:12px;align-items:start;width:100%';
+  pickerRow.style.cssText = 'display:grid;grid-template-columns:minmax(0,24fr) minmax(0,76fr);gap:12px;align-items:start;width:100%';
   const roleRow = el('div', undefined, 'cmp-ctrl');
   roleRow.style.cssText = 'width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:12px';
   roleSel.style.width = '100%';
@@ -2701,7 +2701,7 @@ function renderCompare() {
   roleRow.insertBefore(ctrlRow, roleRow.children[1]);
   /* rivi 1: pelaajien tunnusluvut taulukkona, ennen kuvia */
   const tableBox = el('div');
-  tableBox.style.cssText = 'margin-left:calc((100% - 12px) * 0.4 + 12px);width:calc((100% - 12px) * 0.6);min-width:0;box-sizing:border-box';
+  tableBox.style.cssText = 'margin-left:calc((100% - 12px) * 0.24 + 12px);width:calc((100% - 12px) * 0.76);min-width:0;box-sizing:border-box';
   card.append(tableBox);
   /* rivi 2: palkkikuva vasemmalla, tutkakuva oikealla */
   const duo = el('div', undefined, 'cmp-duo');
