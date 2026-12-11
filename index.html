@@ -1263,7 +1263,7 @@ function radar(items, compare, opts) {
 function shotLegend(onChange) {
   const box = el('div', undefined, 'legend legend-filter');
   const items = [
-    ['goal', 'Maali', '#ffd21e', '#15181a'],
+    ['goal', 'Maali (KalPa keltainen / vastustaja punainen)', '#ffd21e', '#ff2020'],
     ['saved', 'Torjuttu', '#0d0d0d', '#22c55e'],
     ['blocked', 'Blokattu', '#0d0d0d', '#3b82f6'],
     ['missed', 'Ohilaukaus', '#0d0d0d', '#ffffff'],
@@ -2989,8 +2989,10 @@ function rink(points, opts) {
         stroke: '#ffd21e', 'stroke-width': 1.6}));
     }
     if (p.goal) {
-      svg.append(svgEl('circle', {cx, cy, r: 5, fill: '#ffd21e', stroke: '#15181a', 'stroke-width': 1.6}));
-      if (pp) svg.append(svgEl('circle', {cx, cy, r: 6.4, fill: 'none', stroke: '#ffd21e', 'stroke-width': 1.2, 'stroke-dasharray': '2 2'}));
+      /* KalPan maalit keltaisella, vastustajan maalit kirkkaanpunaisella. */
+      const goalColor = String(p.team) === String(TEAM_ID) ? '#ffd21e' : '#ff2020';
+      svg.append(svgEl('circle', {cx, cy, r: 5, fill: goalColor, stroke: '#15181a', 'stroke-width': 1.6}));
+      if (pp) svg.append(svgEl('circle', {cx, cy, r: 6.4, fill: 'none', stroke: goalColor, 'stroke-width': 1.2, 'stroke-dasharray': '2 2'}));
       return;
     }
     const kind = p.blocked ? 'blocked' : (p.saved ? 'saved' : 'missed');
@@ -3010,7 +3012,7 @@ function shotsOf(arr, opts) {
     if (o.player != null && Number(s.s) !== Number(o.player) && Number(s.b) !== Number(o.player)) return;
     out.push({x: s.x, y: s.y, gameId: g.id, goal: s.e === 'GOAL', saved: s.e === 'GOALIE_BLOCKED' || s.e === 'PLAYER_BLOCKED',
       blocked: s.e === 'PLAYER_BLOCKED', missed: s.e === 'MISSED', period: s.p, time: s.t, xg: s.x_g,
-      shooter: s.s, blocker: s.b, sit: s.sit || s.type || ''});
+      shooter: s.s, blocker: s.b, team: s.team, sit: s.sit || s.type || ''});
   }));
   return out;
 }
