@@ -2973,26 +2973,7 @@ function rink(points, opts) {
         fill: lineRed, stroke: '#ffffff', 'stroke-width': 1.0})));
   });
 
-  /* B-pisteiden yhdysviivat: maalialueen ylä- ja alareunasta pisteisiin,
-     sekä pisteistä kohtisuoraan lähimmälle siniviivalle. */
-  [0, 1].forEach(side => {
-    const gl = side === 0 ? goalL : goalR;
-    const creaseEdgeX = gl;
-    const blueX = side === 0 ? blueL : blueR;
-    const leftToRight = side === 0;
-    [spotY, LH - spotY].forEach(sy => {
-      const creaseY = sy < LH / 2 ? LH / 2 - 1.8 : LH / 2 + 1.8;
-      svg.append(svgEl('line', {
-        x1: X(creaseEdgeX), y1: Y(creaseY), x2: X(endSpotX === 10 && side === 0 ? endSpotX : LW - endSpotX), y2: Y(sy),
-        stroke: lineRed, 'stroke-width': 1.05, opacity: '.48'
-      }));
-      svg.append(svgEl('line', {
-        x1: X(side === 0 ? endSpotX : LW - endSpotX), y1: Y(sy),
-        x2: X(blueX), y2: Y(sy),
-        stroke: lineRed, 'stroke-width': 1.05, opacity: '.48'
-      }));
-    });
-  });
+  /* B-pisteiden ja maalialueen yhdysviivat poistettu. */
 
   /* ---------- laukaukset ---------- */
   const pad = MX, w = LW * S, h = LH * S;
@@ -3032,9 +3013,9 @@ function rink(points, opts) {
   /* Kaikkien karttojen yhteinen hyökkäyssuunta. */
   const opponentAttack = !!(opts && opts.opponentAttack);
   const attackLabel = svgEl('text', {
-    x: X(opponentAttack ? LW - blueL + .35 : blueL - .35),
+    x: X(opponentAttack ? LW - endSpotX : endSpotX),
     y: Y(LH / 2),
-    'text-anchor': opponentAttack ? 'start' : 'end',
+    'text-anchor': opponentAttack ? 'end' : 'start',
     'font-size': 10, 'font-weight': 700, fill: '#111827',
     stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke'});
   attackLabel.textContent = opponentAttack ? 'VASTUSTAJA HYÖKKÄÄ ←' : 'KALPA HYÖKKÄÄ →';
