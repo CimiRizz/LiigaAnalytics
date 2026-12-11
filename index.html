@@ -826,7 +826,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
   }
   /* Keskiarvo piirretään ensin taustalle, jotta ottelukohtainen käyrä ja pisteet jäävät etualalle. */
   const cum = cumulativeAvg(values);
-  const mean = cum.length ? cum[cum.length - 1] : null;
+  const mean = cum.filter(v => v != null).slice(-1)[0] ?? null;
   if (avgLine && mean != null && !avgOnTop) {
     /* Piirrä keskiarvo erillisinä SVG-viivasegmentteinä:
        näin CSS:n path-tyylit eivät voi peittää käyrää. */
