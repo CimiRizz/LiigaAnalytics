@@ -2927,7 +2927,7 @@ function renderCompare() {
           const mean = avg(vals);
           return mean == null ? null : `${sr.name}: ka. ${fmtMetric(mean)}`;
         }).filter(Boolean).join(' · '),
-         legend: legendLine(perGameSeries.map(sr => ({name: sr.name, color: sr.color})))}
+         legend: legendLine(perGameSeries.map(sr => ({name: sr.name, color: sr.color})), null, true)}
       ));
     } else {
       timelineBox.append(el('p', 'Valitulle mittarille ei ole ottelukohtaisia arvoja valitulla aikavälillä.', 'empty'));
