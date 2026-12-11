@@ -2703,9 +2703,7 @@ function renderCompare() {
   ctrlRow.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;min-width:0';
   winSel.style.width = '100%';
   metricSel.style.width = '100%';
-  const windowLabel = el('label', 'Aikaväli', 'ctrl-lab');
-  const metricLabel = el('label', 'Mittari', 'ctrl-lab');
-  ctrlRow.append(windowLabel, winSel, metricLabel, metricSel);
+  ctrlRow.append(winSel, metricSel);
   /* aikaväli- ja mittarivalikot roolivalinnan jälkeen, ennen pudotusaluetta */
   roleRow.append(ctrlRow);
   roleRow.insertBefore(ctrlRow, roleRow.children[1]);
