@@ -1918,7 +1918,7 @@ function renderHome() {
       lineChart({values: arr.map(g => teamRate([g])), min: 215, max: 260, labels: gameNumbers, dates,
         highlightAdjacentDays: true, height: 280, color: '#55b9ff',
         dotColors: arr.map(gameResultColor)}),
-      {value: nf(teamRate(arr)),
+      {value: `ka. ${nf(teamRate(arr))}`,
        legend: legendLine([{name: 'Luisteluteho', color: '#55b9ff'},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
                            {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
