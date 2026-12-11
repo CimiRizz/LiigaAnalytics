@@ -2568,7 +2568,7 @@ function renderCompare() {
   const selectedPlayerKeys = new Set(playerList.slice(0, 2).map(p => p.key));
   let draggingPlayerKey = null;
   const pickWrap = el('div', undefined, 'pick-wrap');
-  pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
+  pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:0;width:100%';
   const pickerRow = el('div');
   pickerRow.style.cssText = 'display:grid;grid-template-columns:minmax(0,24fr) minmax(0,76fr);gap:12px;align-items:start;width:100%';
   const roleRow = el('div', undefined, 'cmp-ctrl');
@@ -2582,7 +2582,7 @@ function renderCompare() {
   listPanel.append(available);
   pickerRow.append(roleRow, listPanel);
   const faces = el('div', undefined, 'faces');
-  faces.style.cssText = 'display:flex;flex-wrap:nowrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:1cm;overflow-x:auto;overflow-y:hidden';
+  faces.style.cssText = 'display:flex;flex-wrap:nowrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:0;overflow-x:auto;overflow-y:hidden';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
   pickWrap.append(pickerRow, faces);
   head.append(pickWrap);
