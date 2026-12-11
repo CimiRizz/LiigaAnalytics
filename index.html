@@ -2461,7 +2461,7 @@ function matchAnalysisCard() {
       ['Maalivahti', () => g.goalie ? table(['Maalivahti', 'Torjunnat', 'Päästetyt', 'Torjunta-%'], [
         [g.goalie.name || '—', g.goalie.saves, g.goalie.conceded, pct(g.goalie.save_pct)]])
         : el('p', 'Maalivahtitilastoja ei ole saatavilla.', 'empty')],
-      ['Laukaukset', () => {
+      ['Laukaisukartta', () => {
         const box = el('div');
         const pts = shotsOf([g], {teamId: g.teamId || TEAM_ID});
         box.append(rink(pts));
