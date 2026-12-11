@@ -2881,10 +2881,10 @@ function renderCompare() {
 
     const allM = stats(games);
     const col = key => [...allM.values()].map(x => x[key]);
-    tableBox.replaceChildren(table(['Pelaaja', 'Ottelut', 'Pisteet', '+/−', 'm/min', 'M', 'S', 'L', 'Syöttö-%', 'Corsi-%'],
+    tableBox.replaceChildren(table(['Pelaaja', 'Ottelut', '+/−', 'm/min', 'M', 'S', 'L', 'Syöttö-%', 'Corsi-%'],
       chosen.map(p => {
         const v = m.get(p.key) || {};
-        return [p.name, v.games || 0, rankedNode(v.points || 0, col('points'), v.points || 0),
+        return [p.name, v.games || 0,
           rankedNode(signed(v.pm || 0), col('pm'), v.pm || 0),
           rankedNode(nf(v.rate), col('rate'), v.rate),
           rankedNode(v.goals || 0, col('goals'), v.goals || 0),
