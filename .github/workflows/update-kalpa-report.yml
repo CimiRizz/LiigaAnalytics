@@ -2,6 +2,11 @@ name: Päivitä KalPa-analytiikka
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "kalpa_analytiikka.py"
+      - ".github/workflows/update-kalpa-report.yml"
 
 permissions:
   contents: write
