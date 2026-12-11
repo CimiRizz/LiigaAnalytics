@@ -1,12 +1,6 @@
 name: Päivitä KalPa-analytiikka
 
 on:
-  push:
-    paths:
-      - ".github/workflows/update-kalpa-report.yml"
-      - "kalpa_analytiikka.py"
-  schedule:
-    - cron: "30 3 * * *"
   workflow_dispatch:
 
 permissions:
