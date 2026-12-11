@@ -441,9 +441,9 @@ footer{margin:18px 0 6px;line-height:1.7}
 <header class="topbar">
   <div class="brand"><img src="https://cdn.builder.io/api/v1/image/assets%2Ff11503eeae084753968caac3899a5d78%2F1183427f2aed401184bc2f96bb1a3303" alt="KalPa"><div><h1>KalPa</h1><p>Analytiikka 2026–2027</p></div></div>
   <div class="view-title" id="view-title" hidden></div>
-  <nav aria-label="Näkymät"><a href="#etusivu" data-view="etusivu">Etusivu</a><a href="#ottelut" data-view="ottelut">Ottelukohtaiset analyysit</a><a href="#graafit" data-view="graafit">Graafit</a><a href="#vertailut" data-view="vertailut">Pelaaja analyysit</a><a href="#asetukset" data-view="asetukset">Asetukset</a><span class="season">2026–2027</span></nav>
+  <nav aria-label="Näkymät"><a href="#etusivu" data-view="etusivu">Etusivu</a><a href="#ottelut" data-view="ottelut">Ottelukohtaiset analyysit</a><a href="#vertailut" data-view="vertailut">Pelaaja analyysit</a><a href="#asetukset" data-view="asetukset">Asetukset</a><span class="season">2026–2027</span></nav>
 </header>
-<main><section id="view-etusivu"></section><section id="view-ottelut" hidden></section><section id="view-graafit" hidden></section><section id="view-vertailut" hidden></section><section id="view-asetukset" hidden></section>
+<main><section id="view-etusivu"></section><section id="view-ottelut" hidden></section><section id="view-vertailut" hidden></section><section id="view-asetukset" hidden></section>
 <footer>
   <p>m/min = kokonaismatka jaettuna saman aineiston peliaikaminuuteilla. Kiekonhallinta on osuus joukkueiden yhteenlasketusta hallinta-ajasta. M = maalit, S = syötöt, L = laukaukset. Värikoodaus: vihreä = Top 5, punainen = Bottom 5; tasatulokset rajalla jätetään neutraaleiksi. Raportti luotu 10.12.2026 16:06 Suomen aikaa.</p>
 </footer>
@@ -2786,9 +2786,9 @@ function renderSettings() {
 
 /* ================= navigointi ================= */
 let HASH_STATE = {};
-const VIEWS = ['etusivu', 'ottelut', 'graafit', 'vertailut', 'asetukset'];
+const VIEWS = ['etusivu', 'ottelut', 'vertailut', 'asetukset'];
 const RENDER = {etusivu: renderHome, ottelut: renderGames,
-  graafit: renderGraphs, vertailut: renderCompare, asetukset: renderSettings};
+  vertailut: renderCompare, asetukset: renderSettings};
 let lastView = null;
 
 function show() {
@@ -2805,7 +2805,6 @@ function show() {
   const pageTitles = {
     etusivu: 'Joukkue statistiikka',
     ottelut: 'Ottelut',
-    graafit: 'Joukkueen grafiikat',
     vertailut: 'Pelaajien monivertailu',
     asetukset: 'Asetukset'
   };
