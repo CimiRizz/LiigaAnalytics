@@ -2181,8 +2181,6 @@ function renderHome() {
       cards.filter(([k]) => k === metric).forEach(([, node]) => graphBody.append(node));
     }
     statsWrap.replaceChildren();
-    statsWrap.append(teamStatsMerged([games, games.slice(0, 10), games.slice(0, 5)],
-      ['Koko kausi', 'Viimeiset 10', 'Viimeiset 5']));
     paintTeamStatsGraph(arr);
   };
   winSel.children[0].selected = true;
