@@ -842,8 +842,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
         stroke: '#101820', 'stroke-width': 2}));
       previous = {i, v};
     });
-    svg.append(svgEl('text', {x: L + w, y: T + 13, 'text-anchor': 'end', fill: '#ffcf40',
-      style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
+    /* Keskiarvon numeroarvoa ei näytetä kuvaajassa; keskiarvokäyrä säilyy. */
   }
   /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
   if (highlightAdjacentDays) {
@@ -898,8 +897,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
         stroke: '#101820', 'stroke-width': 2}));
       previous = {i, v};
     });
-    svg.append(svgEl('text', {x: L + w, y: T + 13, 'text-anchor': 'end', fill: '#ffcf40',
-      style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
+    /* Keskiarvon numeroarvoa ei näytetä kuvaajassa; keskiarvokäyrä säilyy. */
   }
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
     {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
