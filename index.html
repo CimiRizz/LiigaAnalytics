@@ -2483,7 +2483,7 @@ function matchAnalysisCard() {
     panes.append(defs[0][1]());
     matchBody.append(tabs, panes);
     /* avaa ottelu: siirtyy ottelun pelaajatilastoihin */
-    const openBtn = el('button', `Avaa ottelu: pelaajatilastot →`, 'btn-open');
+    const openBtn = el('button', `Ottelutilastot →`, 'btn-open');
     openBtn.type = 'button';
     openBtn.onclick = () => goTo('ottelut', {game: g.id});
     const linkRow = el('div', undefined, 'match-actions');
