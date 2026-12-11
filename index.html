@@ -2881,22 +2881,24 @@ function rink(points, opts) {
   svg.append(svgEl('path', {d: outline, fill: '#fbfcfd', stroke: '#343a40', 'stroke-width': 2.2}));
 
   /* Maaliviivat kulkevat koko kentän leveydeltä; siniviivat ja keskiviiva ovat 30 cm. */
+  /* Maaliviiva päättyy pyöristetyn päätykulman sisäreunaan eikä ylitä laitoja. */
+  const goalLineEnd = cr - Math.sqrt(cr * cr - (cr - goalL) * (cr - goalL));
   [goalL, goalR].forEach(gx => svg.append(svgEl('line', {
-    x1: X(gx), y1: Y(0), x2: X(gx), y2: Y(LH),
-    stroke: lineRed, 'stroke-width': .9
+    x1: X(gx), y1: Y(goalLineEnd), x2: X(gx), y2: Y(LH - goalLineEnd),
+    stroke: lineRed, 'stroke-width': .9, opacity: '.58'
   })));
   [blueL, blueR].forEach(bx => svg.append(svgEl('line', {
     x1: X(bx), y1: Y(0), x2: X(bx), y2: Y(LH),
-    stroke: lineBlue, 'stroke-width': 3.3
+    stroke: lineBlue, 'stroke-width': 3.3, opacity: '.48'
   })));
   svg.append(svgEl('line', {
     x1: X(centerX), y1: Y(0), x2: X(centerX), y2: Y(LH),
-    stroke: lineRed, 'stroke-width': 3.3
+    stroke: lineRed, 'stroke-width': 3.3, opacity: '.48'
   }));
 
   /* Keskialueen sininen aloitusympyrä. */
   svg.append(svgEl('circle', {cx: X(centerX), cy: Y(LH / 2), r: faceoffRadius * S,
-    fill: 'none', stroke: lineBlue, 'stroke-width': 1.8}));
+    fill: 'none', stroke: lineBlue, 'stroke-width': 1.8, opacity: '.58'}));
   svg.append(svgEl('circle', {cx: X(centerX), cy: Y(LH / 2), r: 1.5,
     fill: lineBlue, stroke: '#ffffff', 'stroke-width': .5}));
 
@@ -2904,14 +2906,14 @@ function rink(points, opts) {
   [endSpotX, LW - endSpotX].forEach(sx => {
     [spotY, LH - spotY].forEach(sy => {
       svg.append(svgEl('circle', {cx: X(sx), cy: Y(sy), r: faceoffRadius * S,
-        fill: 'none', stroke: lineRed, 'stroke-width': 1.8}));
+        fill: 'none', stroke: lineRed, 'stroke-width': 1.8, opacity: '.58'}));
       svg.append(svgEl('circle', {cx: X(sx), cy: Y(sy), r: 3.3,
         fill: lineRed, stroke: '#ffffff', 'stroke-width': .5}));
       /* Aloitusympyrän ulkoreunan poikkiviivat. */
       [-1, 1].forEach(side => svg.append(svgEl('line', {
         x1: X(sx + side * 4.18), y1: Y(sy - .85),
         x2: X(sx + side * 4.18), y2: Y(sy + .85),
-        stroke: lineRed, 'stroke-width': 1.5
+        stroke: lineRed, 'stroke-width': 1.5, opacity: '.58'
       })));
     });
   });
@@ -2959,14 +2961,25 @@ function rink(points, opts) {
         fill: lineRed, stroke: '#ffffff', 'stroke-width': 1.0})));
   });
 
-  /* Maalivahdin rajoitusalueet maalin takana: 6,8 m maaliviivalla ja 8,6 m päädyssä. */
-  [goalL, goalR].forEach((gx, side) => {
-    const innerHalf = 3.4, outerHalf = 4.3;
-    const backX = side === 0 ? 0 : LW;
-    svg.append(svgEl('path', {
-      d: `M${X(gx)} ${Y(LH / 2 - innerHalf)} L${X(backX)} ${Y(LH / 2 - outerHalf)} M${X(backX)} ${Y(LH / 2 + outerHalf)} L${X(gx)} ${Y(LH / 2 + innerHalf)}`,
-      fill: 'none', stroke: lineRed, 'stroke-width': 1.2, opacity: '.8'
-    }));
+  /* B-pisteiden yhdysviivat: maalialueen ylä- ja alareunasta pisteisiin,
+     sekä pisteistä kohtisuoraan lähimmälle siniviivalle. */
+  [0, 1].forEach(side => {
+    const gl = side === 0 ? goalL : goalR;
+    const creaseEdgeX = gl;
+    const blueX = side === 0 ? blueL : blueR;
+    const leftToRight = side === 0;
+    [spotY, LH - spotY].forEach(sy => {
+      const creaseY = sy < LH / 2 ? LH / 2 - 1.8 : LH / 2 + 1.8;
+      svg.append(svgEl('line', {
+        x1: X(creaseEdgeX), y1: Y(creaseY), x2: X(endSpotX === 10 && side === 0 ? endSpotX : LW - endSpotX), y2: Y(sy),
+        stroke: lineRed, 'stroke-width': 1.05, opacity: '.48'
+      }));
+      svg.append(svgEl('line', {
+        x1: X(side === 0 ? endSpotX : LW - endSpotX), y1: Y(sy),
+        x2: X(blueX), y2: Y(sy),
+        stroke: lineRed, 'stroke-width': 1.05, opacity: '.48'
+      }));
+    });
   });
 
   /* ---------- laukaukset ---------- */
