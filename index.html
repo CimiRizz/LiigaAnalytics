@@ -1497,6 +1497,21 @@ goalieMap.forEach(p => {
   p.gamesPlayed = p.games.length;
   playerList.push(p);
 });
+// Varmistetaan, että kaikki KalPan kauden 2026–2027 maalivahdit näkyvät
+// myös silloin, kun maalivahtia ei löydy ottelukohtaisesta datasta.
+[
+  {name: 'Patrik Kerkola', jersey: '31'},
+  {name: 'Rasmus Korhonen', jersey: '35'},
+  {name: 'Stefanos Lekkas', jersey: '40'}
+].forEach(g => {
+  const key = 'goalie:' + g.name.trim().toLowerCase();
+  if (playerList.some(p => p.key === key || (p.is_goalie && p.name.trim().toLowerCase() === g.name.toLowerCase()))) return;
+  playerList.push({
+    key, id: key, jersey: g.jersey, name: g.name, position: 'G', is_goalie: true,
+    games: [], saves: 0, conceded: 0, minutes: 0, shotsAgainst: 0, savePct: null,
+    gamesPlayed: 0, photo: null
+  });
+});
 playerList.sort((a, b) => a.name.localeCompare(b.name, 'fi'));
 
 /* Joukkueen keskiarvo tutkaprofiilia varten: keskiarvot pelaajakohtaisista luvuista
