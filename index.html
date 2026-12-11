@@ -860,7 +860,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     /* Keskiarvon numeroarvoa ei näytetä kuvaajassa; keskiarvokäyrä säilyy. */
   }
   /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
-  if (highlightAdjacentDays && showSeries) {
+  if (highlightAdjacentDays) {
     for (let i = 1; i < values.length; i++) {
       if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
       const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
@@ -1039,7 +1039,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     svg.append(svgEl('line', {x1: L, y1: y0, x2: L + w, y2: y0, stroke: '#ffffff', 'stroke-width': 2.2, opacity: 1, 'vector-effect': 'non-scaling-stroke'}));
   }
   /* Peräkkäisten kalenteripäivien otteluvälit piirretään taustalle. */
-  if (highlightAdjacentDays) {
+  if (highlightAdjacentDays && showSeries) {
     for (let i = 1; i < labels.length; i++) {
       const prev = dates[i - 1], curr = dates[i];
       if (!prev || !curr) continue;
