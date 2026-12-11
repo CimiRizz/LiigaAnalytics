@@ -1860,8 +1860,8 @@ function renderHome() {
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
                            {name: 'Kumulatiivinen keskiarvo', color: GREY, dashed: true}])})]);
     cards.push(['shots', chartCard('Laukaukset',
-      lineChart({values: arr.map(g => g.shots), min: 0, max: Math.max(40, ...arr.map(g => g.shots || 0)),
-        labels, color: '#e6e6e6', height: 210, dotColors: arr.map(gameResultColor)}), {value: nf(avg(arr.map(g => g.shots)))})]);
+      lineChart({values: arr.map(g => g.shots), min: 15, max: 75,
+        labels, color: '#e6e6e6', height: 210, yFmt: v => nf(v, 0), yTicks: [15, 30, 45, 60, 75], dotColors: arr.map(gameResultColor)}), {value: nf(avg(arr.map(g => g.shots)))})]);
     cards.push(['goals', chartCard('Maalit ja päästetyt maalit (ka.)',
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
