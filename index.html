@@ -1495,19 +1495,24 @@ const canonicalGoalieName = name => /^(?:mv\\s*)?korhonen$/i.test(String(name ||
   ? 'Rasmus Korhonen' : String(name || '').trim();
 const goalieMap = new Map();
 games.forEach(g => {
-  const goalie = g.goalie;
-  if (!goalie || !goalie.name) return;
-  const displayName = canonicalGoalieName(goalie.name);
-  const key = 'goalie:' + displayName.toLowerCase();
-  if (!goalieMap.has(key)) goalieMap.set(key, {
-    key, id: key, jersey: displayName === 'Rasmus Korhonen' ? '35' : 'MV', name: displayName, position: 'G', is_goalie: true,
-    games: [], saves: 0, conceded: 0, minutes: 0, photo: null
+  const appearances = Array.isArray(g.goalies) ? g.goalies : (g.goalie ? [g.goalie] : []);
+  appearances.forEach(goalie => {
+    if (!goalie || !goalie.name || !(Number(goalie.minutes) > 0)) return;
+    const displayName = canonicalGoalieName(goalie.name);
+    const key = 'goalie:' + displayName.toLowerCase();
+    if (!goalieMap.has(key)) goalieMap.set(key, {
+      key, id: goalie.id || key, jersey: goalie.jersey || (displayName === 'Rasmus Korhonen' ? '35' : 'MV'),
+      name: displayName, first: goalie.first || '', position: 'G', is_goalie: true,
+      games: [], saves: 0, conceded: 0, minutes: 0, photo: goalie.photo || null
+    });
+    const p = goalieMap.get(key);
+    if (!p.photo && goalie.photo) p.photo = goalie.photo;
+    if (goalie.jersey) p.jersey = goalie.jersey;
+    p.games.push(g);
+    p.saves += Number(goalie.saves) || 0;
+    p.conceded += Number(goalie.conceded) || 0;
+    p.minutes += Number(goalie.minutes) || 0;
   });
-  const p = goalieMap.get(key);
-  p.games.push(g);
-  p.saves += Number(goalie.saves) || 0;
-  p.conceded += Number(goalie.conceded) || 0;
-  p.minutes += Number(goalie.minutes) || 0;
 });
 goalieMap.forEach(p => {
   p.shotsAgainst = p.saves + p.conceded;
@@ -2768,18 +2773,18 @@ function renderCompare() {
     playerList.forEach(p => map.set(p.key, {n: 0, games: 0, points: 0, pm: 0, goals: 0, assists: 0, shots: 0,
       ice: 0, distance: 0, rate: null, passPct: null, corsiPct: null, saves: 0, conceded: 0, minutes: 0, savePct: null, _p: 0, _c: 0}));
     arr.forEach(g => {
-      const goalie = g.goalie;
-      if (goalie && goalie.name) {
+      const goalieAppearances = Array.isArray(g.goalies) ? g.goalies : (g.goalie ? [g.goalie] : []);
+      goalieAppearances.forEach(goalie => {
+        if (!goalie || !goalie.name || !(Number(goalie.minutes) > 0)) return;
         const goalieKey = 'goalie:' + canonicalGoalieName(goalie.name).toLowerCase();
-        if (map.has(goalieKey)) {
-          const cur = map.get(goalieKey);
-          cur.games += 1;
-          cur.n += 1;
-          cur.saves += Number(goalie.saves) || 0;
-          cur.conceded += Number(goalie.conceded) || 0;
-          cur.minutes += Number(goalie.minutes) || 0;
-        }
-      }
+        if (!map.has(goalieKey)) return;
+        const cur = map.get(goalieKey);
+        cur.games += 1;
+        cur.n += 1;
+        cur.saves += Number(goalie.saves) || 0;
+        cur.conceded += Number(goalie.conceded) || 0;
+        cur.minutes += Number(goalie.minutes) || 0;
+      });
       (g.players || []).forEach(pl => {
       if (!map.has(pl.key)) return;
       const cur = map.get(pl.key);
