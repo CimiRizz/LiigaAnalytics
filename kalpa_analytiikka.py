@@ -338,19 +338,30 @@ def collect(client, season, refresh):
             game["possession"] = possession(stats, side)
             ours, theirs = team_totals(stats, side)
             game["team"], game["theirs"] = ours, theirs
-            goalies = [g for period in stats[side + "Team"]
-                       for g in (period.get("goaliePeriodStats") or [])]
-            if goalies:
-                rows = [g.get("period") or {} for g in goalies]
+            goalie_rows = defaultdict(list)
+            for period in stats[side + "Team"]:
+                for item in (period.get("goaliePeriodStats") or []):
+                    if item.get("playerId") is not None:
+                        goalie_rows[item["playerId"]].append(item.get("period") or {})
+            lineup_by_id = {p.get("id"): p for p in lineup[side + "TeamPlayers"]}
+            game["goalies"] = []
+            for goalie_id, rows in goalie_rows.items():
+                player = lineup_by_id.get(goalie_id) or {}
+                minutes = sum(r.get("timeofice") or 0 for r in rows)
                 saves = sum(r.get("saves") or 0 for r in rows)
                 conceded = sum(r.get("goalsAllowed") or 0 for r in rows)
-                minutes = sum(r.get("timeofice") or 0 for r in rows)
-                goalie_id = goalies[0].get("playerId")
-                name = next((p.get("lastName") for p in lineup[side + "TeamPlayers"]
-                             if p.get("id") == goalie_id), None)
-                game["goalie"] = {"saves": saves, "conceded": conceded, "minutes": minutes,
-                                  "save_pct": 100 * saves / (saves + conceded) if saves + conceded else None,
-                                  "name": name}
+                if minutes <= 0:
+                    continue
+                game["goalies"].append({
+                    "id": goalie_id, "name": player.get("lastName") or player.get("name"),
+                    "first": player.get("firstName"), "jersey": player.get("jersey"),
+                    "photo": player.get("pictureUrl"), "saves": saves, "conceded": conceded,
+                    "minutes": minutes,
+                    "save_pct": 100 * saves / (saves + conceded) if saves + conceded else None,
+                })
+            game["goalies"].sort(key=lambda g: g["minutes"], reverse=True)
+            # Ottelun yhteenvetoon valitaan eniten pelannut maalivahti.
+            game["goalie"] = game["goalies"][0] if game["goalies"] else {}
             if not any(p["ice"] for p in game["players"]):
                 raise ValueError("Pelaajien peliaikoja ei löytynyt")
             game["shotmap"], game["corsi_ev"] = shotmap_events(
