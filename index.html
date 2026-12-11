@@ -2712,7 +2712,6 @@ function renderCompare() {
   const duo = el('div', undefined, 'cmp-duo');
   const chartCardEl = el('div', undefined, 'chart-card');
   const chartHead = el('div', undefined, 'chart-head');
-  chartHead.append(el('h3', 'Valittu mittari'));
   chartHead.append(el('small', '', 'note'));
   const chartBox = el('div');
   chartCardEl.append(chartHead, chartBox);
@@ -2857,7 +2856,6 @@ function renderCompare() {
     }
     chartBox.append(svg);
     /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
-    chartHead.children[0].textContent = `Palkkikuva: ${metricSel.options[metricSel.selectedIndex].textContent}`;
     chartHead.children[1].textContent = winSel.options[winSel.selectedIndex].textContent;
     chartBox.append(legendLine(metric === 'points' ? [{name: 'Maalit', color: GOLD}, {name: 'Syötöt', color: COLD}] : chosen.map((p, i) => ({name: p.name, color: SERIES[i % SERIES.length]}))));
 
