@@ -1014,7 +1014,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false, showMissingDots = true}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -1089,8 +1089,8 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
       svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color, stroke: color, 'stroke-width': 1.2}));
     });
   });
-  /* Puuttuvat sarja-arvot merkitään mustalla pisteellä lähimpien tunnettujen arvojen puolivälissä. */
-  series.forEach(sr => sr.values.forEach((v, i) => {
+  /* Puuttuvat sarja-arvot voidaan merkitä mustalla pisteellä; henkilökohtaisissa tilastoissa tämä voidaan piilottaa, kun pelaaja ei pelannut. */
+  if (showMissingDots) series.forEach(sr => sr.values.forEach((v, i) => {
     if (v != null) return;
     let before = i - 1, after = i + 1;
     while (before >= 0 && sr.values[before] == null) before--;
@@ -2616,7 +2616,12 @@ function renderCompare() {
   const paintFaces = () => {
     available.replaceChildren();
     const listed = playerList.filter(p => roleSel.value === 'all' || playerRole(p) === roleSel.value);
-    listed.forEach((p, index) => {
+    const borchardt = listed.find(p => /borchardt/i.test(String(p.name || '')));
+    const tammela = listed.find(p => /tammela/i.test(String(p.name || '')));
+    const orderedListed = listed.filter(p => p !== borchardt && p !== tammela);
+    if (borchardt) orderedListed.push(borchardt);
+    if (tammela) orderedListed.push(tammela);
+    orderedListed.forEach((p, index) => {
       const chosen = selectedPlayerKeys.has(p.key);
       const row = el('div');
       row.draggable = !chosen && selectedPlayerKeys.size < 6;
@@ -2864,7 +2869,8 @@ function renderCompare() {
         multiLineChart({
           labels: scope.map((g, i) => String(i + 1)), dates: scope.map(g => g.iso),
           highlightAdjacentDays: true, min: lo, max: hi,
-          dotColors: scope.map(gameResultColor), series: perGameSeries, height: 270
+          dotColors: scope.map(gameResultColor), series: perGameSeries, height: 270,
+          showMissingDots: false
         }),
         {value: perGameSeries.map(sr => {
           const vals = sr.values.filter(v => v != null);
