@@ -2399,22 +2399,6 @@ function matchDetail(g) {
     {legend: shotLegend()}));
   box.append(rinkBox);
 
-  box.append(el('h4', 'Pelaajat'));
-  box.append(table(['#', 'Pelaaja', 'Peliaika', 'Matka (m)', 'm/min', '+/−', 'M', 'S', 'L', 'CF', 'CA', 'CF%', 'C+/−'],
-    g.players.map(p => [p.jersey,
-      (() => { const a = el('a', p.name, 'player-link');
-        a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
-        a.onclick = e => { e.preventDefault(); goTo('#pelaajat', {player: p.key}); }; return a; })(),
-      timeText(p.ice), p.distance ? nf(p.distance, 0) : '—',
-      rankedNode(nf(p.rate), g.players.map(x => x.rate), p.rate),
-      rankedNode(signed(p.plusminus), g.players.map(x => x.plusminus), p.plusminus),
-      rankedNode(p.goals, g.players.map(x => x.goals), p.goals),
-      rankedNode(p.assists, g.players.map(x => x.assists), p.assists),
-      rankedNode(p.shots, g.players.map(x => x.shots), p.shots),
-      rankedNode(p.corsiFor ?? '—', g.players.map(x => x.corsiFor), p.corsiFor),
-      rankedNode(p.corsiAgainst ?? '—', g.players.map(x => x.corsiAgainst), p.corsiAgainst),
-      rankedNode(pct(p.corsiPct), g.players.map(x => x.corsiPct), p.corsiPct),
-      rankedNode(signed(p.corsiDiff), g.players.map(x => x.corsiDiff), p.corsiDiff)])));
   return box;
 }
 
@@ -2463,9 +2447,6 @@ function matchAnalysisCard() {
       ['Maalivahti', () => g.goalie ? table(['Maalivahti', 'Torjunnat', 'Päästetyt', 'Torjunta-%'], [
         [g.goalie.name || '—', g.goalie.saves, g.goalie.conceded, pct(g.goalie.save_pct)]])
         : el('p', 'Maalivahtitilastoja ei ole saatavilla.', 'empty')],
-      ['Pelaajat', () => table(['#', 'Pelaaja', 'Peliaika', 'm/min', '+/−', 'M', 'S', 'L'],
-        g.players.map(p => [p.jersey, p.name, timeText(p.ice), nf(p.rate), signed(p.plusminus),
-          p.goals ?? '—', p.assists ?? '—', p.shots ?? '—']))],
       ['Laukaukset', () => {
         const box = el('div');
         const pts = shotsOf([g], {teamId: g.teamId || TEAM_ID});
@@ -2526,50 +2507,6 @@ function renderGames() {
     card.append(head, matchDetail(selected));
     root.append(card);
 
-    /* ottelun pelaajatilastot (entinen Summaus) suoraan ottelun alle */
-    const pcard = el('div', undefined, 'card');
-    pcard.style.marginTop = '14px';
-    const phead = el('div', undefined, 'cardhead');
-    phead.append(el('h2', 'Ottelukohtaiset pelaajatilastot'));
-    const sideSel = el('select');
-    [['all', 'Kaikki pelaajat'], ['for', 'Hyökkääjät'], ['def', 'Puolustajat']]
-      .forEach(([v, t]) => { const o = el('option', t); o.value = v; sideSel.append(o); });
-    const ctrl = el('div', undefined, 'cardhead-ctrl');
-    ctrl.append(sideSel);
-    phead.append(ctrl);
-    pcard.append(phead);
-    const pbody = el('div');
-    pcard.append(pbody);
-    const paintPlayers = () => {
-      pbody.replaceChildren();
-      if (selected.error) { pbody.append(el('p', selected.error, 'note')); return; }
-      const list = selected.players.filter(p => sideSel.value === 'all'
-        ? true : (sideSel.value === 'def' ? p.is_defender : !p.is_defender));
-      if (!list.length) { pbody.append(el('p', 'Ei pelaajia valitulla rajauksella.', 'note')); return; }
-      const rows = list.map(p => [p.jersey,
-        (() => { const a = el('a', p.name, 'player-link');
-                 a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
-                 a.onclick = e => { e.preventDefault(); goTo('pelaajat', {player: p.key}); }; return a; })(),
-        p.roleLabel || (p.is_defender ? 'P' : 'H'),
-        timeText(p.ice), p.distance == null ? '—' : nf(p.distance, 0),
-        rankedNode(nf(p.rate), list.map(x => x.rate), p.rate),
-        rankedNode(signed(p.plusminus), list.map(x => x.plusminus), p.plusminus),
-        rankedNode(p.goals, list.map(x => x.goals), p.goals),
-        rankedNode(p.assists, list.map(x => x.assists), p.assists),
-        rankedNode(p.shots, list.map(x => x.shots), p.shots),
-        rankedNode(p.corsiFor ?? '—', list.map(x => x.corsiFor), p.corsiFor),
-        rankedNode(p.corsiAgainst ?? '—', list.map(x => x.corsiAgainst), p.corsiAgainst),
-        rankedNode(pct(p.corsiPct), list.map(x => x.corsiPct), p.corsiPct),
-        rankedNode(signed(p.corsiDiff), list.map(x => x.corsiDiff), p.corsiDiff)]);
-      const wrap = table(['#', 'Pelaaja', 'Pelipaikka', 'Peliaika', 'Matka (m)', 'm/min', '+/−',
-        'M', 'S', 'L', 'CF', 'CA', 'CF%', 'C+/−'], rows);
-      wrap.classList.add('sum-table');
-      pbody.append(wrap);
-    };
-    sideSel.addEventListener('change', paintPlayers);
-    paintPlayers();
-    pcard.append(el('p', 'M = maalit, S = syötöt, L = laukaukset. Matka ja m/min puuttuvat osasta otteluita (–).', 'note'));
-    root.append(pcard);
   }
 
   const card = el('div', undefined, 'card');
