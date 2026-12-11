@@ -2566,13 +2566,21 @@ function renderCompare() {
   pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
   const roleRow = el('div', undefined, 'cmp-ctrl');
   roleRow.append(roleSel);
+  const listPanel = el('div');
+  listPanel.style.cssText = 'width:100%;border:1px solid #39424d;border-radius:12px;overflow:hidden;background:#171c22';
+  const listHead = el('div');
+  listHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#222a33;border-bottom:1px solid #39424d;font-weight:700';
+  const listTitle = el('span', 'Pelaajalista');
+  const listCount = el('span', '', 'note');
+  listHead.append(listTitle, listCount);
   const available = el('div');
-  available.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%';
+  available.style.cssText = 'display:flex;flex-direction:column;gap:0;width:100%;max-height:360px;overflow-y:auto';
+  listPanel.append(listHead, available);
   const faces = el('div', undefined, 'faces');
   faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;padding:12px;border:1px dashed #69717b;border-radius:12px';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
-  pickWrap.append(roleRow, el('div', 'Lisää pelaajia vertailuun – klikkaa tai vedä pelaaja alas', 'note'), available,
-    el('div', 'Vertailussa – vedä pelaaja takaisin ylös tai paina ×', 'note'), faces);
+  pickWrap.append(roleRow, listPanel,
+    el('div', 'Vertailualue – vedä pelaaja listasta tähän. Poista vetämällä takaisin listaan tai painamalla ×.', 'note'), faces);
   head.append(pickWrap);
   card.append(head);
 
@@ -2583,17 +2591,27 @@ function renderCompare() {
   };
   const paintFaces = () => {
     available.replaceChildren();
-    playerList.filter(p => roleSel.value === 'all' || playerRole(p) === roleSel.value).forEach(p => {
+    const listed = playerList.filter(p => roleSel.value === 'all' || playerRole(p) === roleSel.value);
+    listCount.textContent = `${listed.length} pelaajaa · ${selectedPlayerKeys.size}/6 valittu`;
+    listed.forEach((p, index) => {
       const chosen = selectedPlayerKeys.has(p.key);
-      const b = el('button', `#${p.jersey} ${p.name}`);
-      b.type = 'button';
-      b.draggable = !chosen;
-      b.style.cssText = `border:1px solid ${chosen ? '#d6ad24' : '#59616b'};border-radius:9px;padding:8px 11px;background:${chosen ? '#3a321b' : '#20262d'};color:#f3f4f6;cursor:pointer;opacity:${chosen ? '.55' : '1'}`;
-      b.disabled = chosen || selectedPlayerKeys.size >= 6;
-      b.title = chosen ? 'Jo vertailussa' : 'Lisää vertailuun';
-      b.addEventListener('click', () => addPlayer(p.key));
-      b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/player-key', p.key); e.dataTransfer.effectAllowed = 'copy'; });
-      available.append(b);
+      const row = el('div');
+      row.draggable = !chosen && selectedPlayerKeys.size < 6;
+      row.style.cssText = `display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #303943;background:${chosen ? '#302a1b' : (index % 2 ? '#1b2128' : '#171c22')};opacity:${chosen ? '.65' : '1'};cursor:${chosen ? 'default' : 'grab'};min-height:48px`;
+      const jersey = el('span', p.jersey || '—');
+      jersey.style.cssText = 'font-weight:800;color:#e5c34b;text-align:center;font-variant-numeric:tabular-nums';
+      const identity = el('div');
+      identity.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0';
+      identity.append(el('strong', p.name));
+      identity.append(el('span', playerRole(p) === 'G' ? 'Maalivahti' : playerRole(p) === 'D' ? 'Puolustaja' : 'Hyökkääjä', 'note'));
+      const status = el('span', chosen ? 'Vertailussa ✓' : '⠿ Vedä');
+      status.style.cssText = `font-size:12px;color:${chosen ? '#e5c34b' : '#aeb7c2'};white-space:nowrap`;
+      row.append(jersey, identity, status);
+      row.title = chosen ? 'Pelaaja on jo vertailussa' : 'Vedä pelaaja vertailualueelle';
+      if (!chosen && selectedPlayerKeys.size < 6) row.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/player-key', p.key); e.dataTransfer.effectAllowed = 'copy';
+      });
+      available.append(row);
     });
     faces.replaceChildren();
     playerList.filter(p => selectedPlayerKeys.has(p.key)).forEach(p => {
