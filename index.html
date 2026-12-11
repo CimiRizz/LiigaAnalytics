@@ -1622,13 +1622,23 @@ function radarFromRows(rows) {
     corsiEvPct: meanOf('corsiEvPct'),
     passPct: meanOf('passPct'),
     shotPct: shots ? 100 * goals / shots : null,
+    pointsPerGame: list.length ? points / list.length : null,
+    plusMinusPerGame: list.length ? list.reduce((a, r) => a + (r.pm || 0), 0) / list.length : null,
   };
 }
 
 /* tutka usealle pelaajalle: series = [{name, color, values}] */
+const RADAR_PERCENT_AXES = RADAR_AXES.filter(([k]) => ['corsiPct', 'corsiEvPct', 'passPct', 'shotPct'].includes(k));
+const RADAR_OTHER_AXES = [
+  ['shotsPerGame', 'Laukaukset / ottelu', 0, 8],
+  ['rate', 'm/min', 180, 320],
+  ['pointsPerGame', 'Pisteet / ottelu', 0, 2],
+  ['plusMinusPerGame', '+/− / ottelu', -2, 2],
+];
 function compareRadar(series, opts) {
   const o = opts || {};
-  const S = o.size || 620, R = o.radius || 168, n = RADAR_AXES.length;
+  const axes = o.axes || RADAR_AXES;
+  const S = o.size || 620, R = o.radius || 168, n = axes.length;
   const cx = S / 2, cy = S / 2 + 4;
   const svg = svgEl('svg', {viewBox: `0 0 ${S} ${S}`, class: 'chart radar-chart',
     style: `max-width:100%;width:${S}px;margin:auto;display:block`});
@@ -1638,29 +1648,29 @@ function compareRadar(series, opts) {
   };
   [0.25, 0.5, 0.75, 1].forEach(f => {
     svg.append(svgEl('polygon', {
-      points: RADAR_AXES.map((_, i) => pt(i, f).map(v => v.toFixed(1)).join(',')).join(' '),
+      points: axes.map((_, i) => pt(i, f).map(v => v.toFixed(1)).join(',')).join(' '),
       fill: 'none', stroke: '#2e2e2e'}));
   });
-  RADAR_AXES.forEach((_, i) => {
+  axes.forEach((_, i) => {
     const [x, y] = pt(i, 1);
     svg.append(svgEl('line', {x1: cx, y1: cy, x2: x, y2: y, stroke: '#2e2e2e'}));
   });
   /* pelaajat */
   series.forEach(sr => {
-    const pts = RADAR_AXES.map(([k, , lo, hi], i) => {
+    const pts = axes.map(([k, , lo, hi], i) => {
       const v = radarNorm(sr.values[k], lo, hi);
       return pt(i, Math.max(0.05, v == null ? 0.05 : v)).map(x => x.toFixed(1)).join(',');
     }).join(' ');
     svg.append(svgEl('polygon', {points: pts, fill: sr.color + '2e', stroke: sr.color,
       'stroke-width': 2.6}));
-    RADAR_AXES.forEach(([k, , lo, hi], i) => {
+    axes.forEach(([k, , lo, hi], i) => {
       const v = radarNorm(sr.values[k], lo, hi);
       const [x, y] = pt(i, Math.max(0.05, v == null ? 0.05 : v));
       svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 4, fill: sr.color}));
     });
   });
   /* akselien nimet */
-  RADAR_AXES.forEach(([k, label, lo, hi], i) => {
+  axes.forEach(([k, label, lo, hi], i) => {
     const [x, y] = pt(i, 1.2);
     const anchor = x < cx - 6 ? 'end' : x > cx + 6 ? 'start' : 'middle';
     svg.append(svgEl('text', {x: x.toFixed(1), y: (y + 3).toFixed(1), 'text-anchor': anchor,
@@ -2872,11 +2882,19 @@ function renderCompare() {
       return sp;
     };
     chosen.forEach((p, i) => radarLegend.append(lgLine(SERIES[i % SERIES.length], p.name)));
-    radarCardEl.replaceChildren(radarHead,
-      compareRadar(chosen.map((p, i) => ({
-        name: p.name, color: SERIES[i % SERIES.length],
-        values: radarFromRows(rowsFor(p.key, scope))}))),
-      radarLegend, radarInfoBox());
+    const radarSeries = chosen.map((p, i) => ({
+      name: p.name, color: SERIES[i % SERIES.length],
+      values: radarFromRows(rowsFor(p.key, scope))}));
+    const radarPair = el('div');
+    radarPair.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;min-width:0;align-items:start';
+    const percentRadar = el('div');
+    percentRadar.append(el('div', 'Prosentit', 'note'),
+      compareRadar(radarSeries, {axes: RADAR_PERCENT_AXES, size: 420, radius: 112}));
+    const otherRadar = el('div');
+    otherRadar.append(el('div', 'Muut tunnusluvut', 'note'),
+      compareRadar(radarSeries, {axes: RADAR_OTHER_AXES, size: 420, radius: 112}));
+    radarPair.append(percentRadar, otherRadar);
+    radarCardEl.replaceChildren(radarHead, radarPair, radarLegend, radarInfoBox());
 
     const allM = stats(games);
     const col = key => [...allM.values()].map(x => x[key]);
