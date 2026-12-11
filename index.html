@@ -2010,6 +2010,69 @@ function renderHome() {
   graphBody.className = 'chart-stack';
   const statsWrap = el('div');
 
+  /* Joukkueen tilastojen oma monivalintagraafi: yksi tai useita ottelukohtaisia mittareita. */
+  const TEAM_METRICS = [
+    {k:'possession', name:'Kiekonhallinta', unit:'%', lo:0, hi:100, color:'#55b9ff', value:g=>g.possession},
+    {k:'shotPct', name:'Laukaus-%', unit:'%', lo:0, hi:40, color:'#ffcf40',
+      value:g=>g.shots ? 100 * (g.goalsFor || 0) / g.shots : null},
+    {k:'rate', name:'Luisteluteho', unit:'m/min', lo:180, hi:290, color:'#a78bfa', value:g=>teamRate([g])},
+    {k:'goals', name:'Tehdyt maalit', unit:'kpl', lo:0, hi:8, color:'#39d98a', value:g=>g.goalsFor},
+    {k:'against', name:'Päästetyt maalit', unit:'kpl', lo:0, hi:8, color:'#ff6b6b', value:g=>g.goalsAgainst},
+    {k:'corsiPct', name:'CF%', unit:'%', lo:0, hi:100, color:'#b07cff', value:g=>g.corsiPct},
+    {k:'corsiEvPct', name:'5v5 CF%', unit:'%', lo:0, hi:100, color:'#ff9f43', value:g=>g.corsiEvPct},
+    {k:'corsiDiff', name:'Corsi +/−', unit:'kpl', lo:-40, hi:40, color:'#4ade80', value:g=>g.corsiDiff}
+  ];
+  let selectedTeamMetrics = new Set(['possession','shotPct']);
+
+  const paintTeamStatsGraph = arr => {
+    const wrap = el('div', undefined, 'team-stats-graph');
+    const title = el('h3', 'Vertaa joukkueen mittareita');
+    const help = el('p', 'Valitse yksi tai useampi mittari. Prosentit näkyvät omassa mittakaavassaan; muut mittarit suhteutetaan samaan 0–100-asteikkoon vertailun helpottamiseksi.', 'note');
+    const select = el('select');
+    select.multiple = true;
+    select.size = 5;
+    select.setAttribute('aria-label', 'Valitse vertailtavat joukkueen tilastot');
+    TEAM_METRICS.forEach(m => {
+      const o = el('option', m.name + (m.unit === '%' ? ' (%)' : ' (' + m.unit + ')'));
+      o.value = m.k;
+      o.selected = selectedTeamMetrics.has(m.k);
+      select.append(o);
+    });
+    const plot = el('div');
+    const draw = () => {
+      selectedTeamMetrics = new Set([...select.selectedOptions].map(o=>o.value));
+      plot.replaceChildren();
+      const chosen = TEAM_METRICS.filter(m=>selectedTeamMetrics.has(m.k));
+      if (!chosen.length) {
+        plot.append(el('p', 'Valitse vähintään yksi mittari.', 'empty'));
+        return;
+      }
+      const labels = arr.map((g,i)=>String(i+1));
+      const dates = arr.map(g=>g.iso);
+      const series = chosen.map(m=>({
+        name: m.name + (m.unit === '%' ? ' (%)' : ' (' + m.unit + ')'),
+        color: m.color, avg: true,
+        values: arr.map(g=>{
+          const v=m.value(g);
+          return v == null || !Number.isFinite(Number(v)) ? null
+            : Math.max(0,Math.min(100,100*(Number(v)-m.lo)/(m.hi-m.lo)));
+        })
+      }));
+      const legend = legendLine([
+        ...series.map(x=>({name:x.name,color:x.color})),
+        {name:'Kumulatiivinen keskiarvo',color:'#ffcf40',dashed:true},
+        {name:'Peräkkäisten päivien otteluväli',color:'#ffffff'}
+      ], 3);
+      plot.append(chartCard('Ottelukohtainen vertailu · suhteutettu asteikko 0–100',
+        multiLineChart({labels,dates,highlightAdjacentDays:true,min:0,max:100,series,height:300,
+          avgLine:true,dotColors:arr.map(gameResultColor)}), {legend}));
+    };
+    select.addEventListener('change',draw);
+    wrap.append(title,help,select,plot);
+    statsWrap.append(wrap);
+    draw();
+  };
+
   const buildCharts = (arr) => {
     /* graafeissa vanhin ottelu vasemmalla, uusin oikealla */
     const labels = labelDates(arr);
@@ -2121,6 +2184,7 @@ function renderHome() {
     statsWrap.replaceChildren();
     statsWrap.append(teamStatsMerged([games, games.slice(0, 10), games.slice(0, 5)],
       ['Koko kausi', 'Viimeiset 10', 'Viimeiset 5']));
+    paintTeamStatsGraph(arr);
   };
   winSel.children[0].selected = true;
   metricSel.children[0].selected = true;
