@@ -2686,8 +2686,9 @@ function renderCompare() {
   const windowLabel = el('label', 'Aikaväli', 'ctrl-lab');
   const metricLabel = el('label', 'Mittari', 'ctrl-lab');
   ctrlRow.append(windowLabel, winSel, metricLabel, metricSel);
-  /* aikaväli- ja mittarivalikot roolivalinnan alle, samaan sarakkeeseen */
+  /* aikaväli- ja mittarivalikot roolivalinnan jälkeen, ennen pudotusaluetta */
   roleRow.append(ctrlRow);
+  roleRow.insertBefore(ctrlRow, roleRow.children[1]);
   /* rivi 1: pelaajien tunnusluvut taulukkona, ennen kuvia */
   const tableBox = el('div');
   card.append(tableBox);
