@@ -2605,7 +2605,9 @@ function renderCompare() {
       jersey.style.cssText = 'font-weight:800;color:#e5c34b;text-align:center;font-variant-numeric:tabular-nums';
       const identity = el('div');
       identity.style.cssText = 'display:flex;min-width:0;flex:1;overflow:hidden';
-      const playerName = el('strong', String(p.name || '').trim().split(/\s+/)[0] || p.name);
+      const rawPlayerName = String(p.firstName || p.first_name || p.firstname || p.name || '').trim();
+      const playerFirstName = (rawPlayerName.includes(',') ? rawPlayerName.slice(rawPlayerName.indexOf(',') + 1) : rawPlayerName).trim().split(/\s+/)[0] || rawPlayerName;
+      const playerName = el('strong', playerFirstName);
       playerName.title = p.name;
       playerName.style.cssText = 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px';
       identity.append(playerName);
@@ -2638,7 +2640,7 @@ function renderCompare() {
       });
       fig.addEventListener('dragend', () => { draggingPlayerKey = null; });
       if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; img.style.cssText = 'width:min(100%,76px);height:auto;aspect-ratio:1;object-fit:cover;object-position:top center;border-radius:50%'; fig.append(img); }
-      fig.append(el('figcaption', `#${p.jersey}`), el('span', String(p.name || '').trim().split(/\s+/)[0] || p.name, 'face-name'));
+      fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
       faces.append(fig);
     });
     if (!selectedPlayerKeys.size) { const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'); faces.append(emptyNote); }
