@@ -916,7 +916,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
       svg.append(hit);
     }
     const bar = svgEl('rect', {x: x, y: yy, width: bw * 0.56, height: bh, rx: 2,
-      fill: dotColors?.[i] || (v >= 0 ? color : badColor), opacity: '.95'});
+      fill: v >= 0 ? color : badColor, opacity: '.95'});
     if (onPick) bar.setAttribute('class', 'bar');
     svg.append(bar);
   });
