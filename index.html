@@ -1486,7 +1486,7 @@ games.forEach(g => {
   const displayName = canonicalGoalieName(goalie.name);
   const key = 'goalie:' + displayName.toLowerCase();
   if (!goalieMap.has(key)) goalieMap.set(key, {
-    key, id: key, jersey: 'MV', name: displayName, position: 'G', is_goalie: true,
+    key, id: key, jersey: displayName === 'Rasmus Korhonen' ? '35' : 'MV', name: displayName, position: 'G', is_goalie: true,
     games: [], saves: 0, conceded: 0, minutes: 0, photo: null
   });
   const p = goalieMap.get(key);
