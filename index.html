@@ -1377,9 +1377,9 @@ function shotMapCard(scopeLabel, opts) {
     if (!directionNote) {
       directionNote = el('p', undefined, 'note rink-direction-note');
       directionNote.style.margin = '8px 0 0';
-      rinkBox.after(directionNote);
     }
     directionNote.textContent = directionText;
+    card.append(directionNote);
     const goals = pts.filter(p => p.goal).length;
     const saved = pts.filter(p => p.saved && !p.blocked).length;
     const blocked = pts.filter(p => p.blocked).length;
