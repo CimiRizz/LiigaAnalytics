@@ -1844,7 +1844,7 @@ function renderHome() {
     const labels = labelDates(arr);
     const cards = [];
     cards.push(['rate', chartCard('Luisteluteho (m/min)',
-      lineChart({values: arr.map(g => teamRate([g])), min: 200, max: 300, labels, height: 210,
+      lineChart({values: arr.map(g => teamRate([g])), min: 210, max: 270, labels, height: 210,
         color: '#55b9ff',
         dotColors: arr.map(g => ({3: '#39ff14', 2: '#137a3a', 1: '#8b1e2d', 0: '#ff3030'}[gamePoints(g)]))}),
       {value: nf(teamRate(arr))})]);
@@ -2336,7 +2336,7 @@ function renderGraphs() {
   /* kaikki mittarit yhdellä määritelmällä: avain, nimi, yksikkö, arvo, asteikko, suunta */
   const METRICS = [
     {k: 'rate', name: 'Luisteluteho', unit: 'm/min', value: g => teamRate([g]),
-     lo: 200, hi: 300, avg: true, color: GOLD, better: 'high'},
+     lo: 210, hi: 270, avg: true, color: GOLD, better: 'high'},
     {k: 'possession', name: 'Kiekonhallinta', unit: '%', value: g => g.possession,
      lo: 0, hi: 100, avg: true, color: COLD, better: 'high'},
     {k: 'shots', name: 'Laukaukset', unit: 'kpl', value: g => g.shots,
