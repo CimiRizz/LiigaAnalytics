@@ -1386,6 +1386,31 @@ function shotMapCard(scopeLabel, opts) {
     const periodShots = period === 'all' ? all : all.filter(p => Number(p.period) === Number(period));
     const pts = periodShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
     rinkBox.replaceChildren(rink(pts, {kinds, noHeat: !heatOn}));
+    /* Päätysuunta päätellään ottelun laukauskoordinaateista:
+       1. ja 3. erän KalPa-laukaukset ovat hyökkäyspäässä, 2. erässä päädyt vaihtuvat. */
+    let directionText = 'Päätysuunta vaihtelee ottelukohtaisesti. Valitse yksittäinen ottelu nähdäksesi eräkohtaiset päädyt.';
+    if (oneGame && arr[0]) {
+      const g = arr[0];
+      const referenceShots = (g.shots_xy || []).filter(p =>
+        String(p.team) === String(o.teamId == null ? g.teamId : o.teamId) &&
+        (Number(p.p) === 1 || Number(p.p) === 3) &&
+        Number.isFinite(Number(p.x)));
+      if (referenceShots.length) {
+        const avgX = referenceShots.reduce((sum, p) => sum + Number(p.x), 0) / referenceShots.length;
+        const firstThirdEnd = avgX >= RINK.w / 2 ? 'oikea' : 'vasen';
+        const secondEnd = firstThirdEnd === 'oikea' ? 'vasen' : 'oikea';
+        directionText = `KalPan hyökkäyspää: 1. ja 3. erä ${firstThirdEnd} pääty · 2. erä ${secondEnd} pääty.`;
+      } else {
+        directionText = 'Eräkohtaista päätysuuntaa ei voitu päätellä tämän ottelun laukausdatasta.';
+      }
+    }
+    let directionNote = card.querySelector('.rink-direction-note');
+    if (!directionNote) {
+      directionNote = el('p', undefined, 'note rink-direction-note');
+      directionNote.style.margin = '8px 0 0';
+      rinkBox.after(directionNote);
+    }
+    directionNote.textContent = directionText;
     const goals = pts.filter(p => p.goal).length;
     const saved = pts.filter(p => p.saved && !p.blocked).length;
     const blocked = pts.filter(p => p.blocked).length;
