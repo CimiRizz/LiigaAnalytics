@@ -2679,10 +2679,15 @@ function renderCompare() {
   winSel.id = 'cmpWindow';
   [['kaikki', 'Koko kausi'], ['10', '10 viimeisintä ottelua'], ['5', '5 viimeisintä ottelua']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; winSel.append(o); });
-  const ctrlRow = el('div', undefined, 'cmp-ctrl');
-  ctrlRow.append(el('span', 'Aikaväli', 'ctrl-lab'), winSel, el('span', 'Mittari', 'ctrl-lab'), metricSel);
-  /* valinnat kortin alkuun omalle rivilleen */
-  card.append(ctrlRow);
+  const ctrlRow = el('div');
+  ctrlRow.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;min-width:0';
+  winSel.style.width = '100%';
+  metricSel.style.width = '100%';
+  const windowLabel = el('label', 'Aikaväli', 'ctrl-lab');
+  const metricLabel = el('label', 'Mittari', 'ctrl-lab');
+  ctrlRow.append(windowLabel, winSel, metricLabel, metricSel);
+  /* aikaväli- ja mittarivalikot roolivalinnan alle, samaan sarakkeeseen */
+  roleRow.append(ctrlRow);
   /* rivi 1: pelaajien tunnusluvut taulukkona, ennen kuvia */
   const tableBox = el('div');
   card.append(tableBox);
