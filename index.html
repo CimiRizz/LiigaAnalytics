@@ -2688,7 +2688,7 @@ function renderCompare() {
   });
 
   const metricSel = el('select');
-  [['points', 'Pisteet'], ['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
+  [['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
    ['shots', 'Laukaukset'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika'], ['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']]
     .forEach(([k, t]) => { const o = el('option', t); o.value = k; metricSel.append(o); });
   /* aikaväli: koko kausi tai viimeiset 10 / 5 ottelua */
