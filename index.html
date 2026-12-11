@@ -389,6 +389,14 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statbox .row.win-head span,.statbox .row.win-row span{min-width:0}
 .statbox .row.win-row > strong,.statbox .row.win-head > strong{min-width:0;text-align:center;justify-self:stretch}
 .statbox .row.win-row > strong{background:transparent}
+.statbox .win-value{display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:center;padding:5px 7px!important}
+.statbox .win-value-label{font-size:13px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.statbox .win-bar{display:flex;width:100%;height:7px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.09)}
+.statbox .win-bar-good{height:100%;background:#39ff14}
+.statbox .win-bar-bad{height:100%;background:#ff3030}
+.statbox .win-bar-fill{display:block;height:100%;border-radius:99px;background:#55b9ff}
+.statbox .win-bar-fill.negative{background:#ff6060}
+@media(max-width:680px){.statbox{overflow-x:auto}.statbox .row.win-head,.statbox .row.win-row{min-width:560px}.statbox .win-value-label{font-size:12px}}
 .statbox .row.win-row > strong.z-top{background:rgba(22,101,52,.55);box-shadow:inset 0 0 0 1px #1c6b38;border-radius:6px;padding:1px 6px}
 .statbox .row.win-row > strong.z-top10{background:rgba(74,222,128,.13);box-shadow:inset 0 0 0 1px #3f7a4e;border-radius:6px;padding:1px 6px}
 .statbox .row.win-row > strong.z-bottom10{background:rgba(248,113,113,.13);box-shadow:inset 0 0 0 1px #8a4444;border-radius:6px;padding:1px 6px}
@@ -684,9 +692,37 @@ function statBox(title, items, opts) {
       r.style.display = 'grid';
       r.style.gridTemplateColumns = columns;
       r.append(el('span', label));
+      const parsed = (values || []).map(value => {
+        if (value == null || value instanceof Node) return null;
+        const pair = String(value).trim().match(/^(\\d+(?:[.,]\\d+)?)\\s*[–—-]\\s*(\\d+(?:[.,]\\d+)?)$/);
+        if (pair) return {pair: [Number(pair[1].replace(',', '.')), Number(pair[2].replace(',', '.'))]};
+        const n = Number.parseFloat(String(value).replace(',', '.').replace('%', '').replace(/[^0-9+.-]/g, ''));
+        return Number.isFinite(n) ? {number: n} : null;
+      });
+      const rowMax = Math.max(1, ...parsed.map(p => p ? (p.pair ? p.pair[0] + p.pair[1] : Math.abs(p.number)) : 0));
       (values || []).forEach((value, i) => {
-        const b = el('strong');
-        if (value instanceof Node) b.append(value); else b.textContent = value == null ? '—' : String(value);
+        const b = el('strong', undefined, 'win-value');
+        const labelValue = el('span', value == null ? '—' : value instanceof Node ? '' : String(value), 'win-value-label');
+        if (value instanceof Node) labelValue.append(value);
+        b.append(labelValue);
+        const p = parsed[i];
+        if (p) {
+          const track = el('span', undefined, 'win-bar');
+          if (p.pair) {
+            const total = p.pair[0] + p.pair[1] || 1;
+            const good = el('span', undefined, 'win-bar-good');
+            const bad = el('span', undefined, 'win-bar-bad');
+            good.style.width = (100 * p.pair[0] / total) + '%';
+            bad.style.width = (100 * p.pair[1] / total) + '%';
+            track.append(good, bad);
+          } else {
+            const fill = el('span', undefined, 'win-bar-fill');
+            fill.style.width = (100 * Math.abs(p.number) / rowMax) + '%';
+            if (p.number < 0) fill.classList.add('negative');
+            track.append(fill);
+          }
+          b.append(track);
+        }
         const zone = zones && zones[i];
         if (zone) {
           b.classList.add('z-' + zone);
