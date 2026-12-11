@@ -2648,10 +2648,21 @@ function renderCompare() {
   available.style.cssText = 'display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:30px;align-content:start;gap:3px;width:100%;flex:1;min-height:0;overflow-y:auto;padding:3px;box-sizing:border-box';
   listPanel.append(available);
   pickerRow.append(roleRow, listPanel);
+  const selectedRow = el('div');
+  selectedRow.style.cssText = 'display:flex;align-items:stretch;gap:10px;width:100%;min-width:0;margin-top:0';
   const faces = el('div', undefined, 'faces');
-  faces.style.cssText = 'display:flex;flex-wrap:nowrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:0;overflow-x:auto;overflow-y:hidden';
+  faces.style.cssText = 'display:flex;flex:1 1 0;flex-wrap:nowrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:0;overflow-x:auto;overflow-y:hidden';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
-  pickWrap.append(pickerRow, faces);
+  const clearPlayersBtn = el('button', 'Poista kaikki');
+  clearPlayersBtn.type = 'button';
+  clearPlayersBtn.style.cssText = 'flex:0 0 auto;align-self:stretch;white-space:nowrap;padding:8px 12px';
+  clearPlayersBtn.addEventListener('click', () => {
+    selectedPlayerKeys.clear();
+    paintFaces();
+    paint();
+  });
+  selectedRow.append(faces, clearPlayersBtn);
+  pickWrap.append(pickerRow, selectedRow);
   head.append(pickWrap);
   card.append(head);
 
@@ -2720,7 +2731,14 @@ function renderCompare() {
       fig.querySelector('.face-name').style.cssText = 'font-size:12px;text-align:center;line-height:1.25;white-space:normal';
       faces.append(fig);
     });
-    if (!selectedPlayerKeys.size) { const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'); faces.append(emptyNote); }
+    if (!selectedPlayerKeys.size) {
+      const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note');
+      emptyNote.style.cssText = 'display:block;max-width:65%;align-self:center;line-height:1.3';
+      faces.append(emptyNote);
+    }
+    clearPlayersBtn.disabled = selectedPlayerKeys.size === 0;
+    clearPlayersBtn.style.opacity = clearPlayersBtn.disabled ? '.5' : '1';
+    clearPlayersBtn.style.cursor = clearPlayersBtn.disabled ? 'default' : 'pointer';
   };
   const addPlayer = key => {
     if (selectedPlayerKeys.has(key) || selectedPlayerKeys.size >= 6) return;
