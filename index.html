@@ -2647,9 +2647,20 @@ function renderCompare() {
   const faces = el('div', undefined, 'faces');
   faces.style.cssText = 'display:flex;flex:1 1 0;flex-wrap:nowrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:0;overflow-x:auto;overflow-y:hidden';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
-  const clearPlayersBtn = el('button', 'Poista kaikki');
+  const clearPlayersBtn = el('button');
   clearPlayersBtn.type = 'button';
-  clearPlayersBtn.style.cssText = 'flex:0 0 auto;align-self:stretch;white-space:nowrap;padding:8px 12px';
+  clearPlayersBtn.setAttribute('aria-label', 'Poista kaikki valitut pelaajat');
+  clearPlayersBtn.title = 'Poista kaikki valitut pelaajat';
+  clearPlayersBtn.style.cssText = 'position:relative;flex:0 0 62px;align-self:center;width:62px;height:62px;padding:0;border:2px solid #252a30;border-radius:50%;background:radial-gradient(ellipse at 34% 23%,#555b62 0%,#252a30 38%,#111519 72%,#050708 100%);box-shadow:inset 0 3px 5px #ffffff38,inset 0 -7px 9px #000b,0 5px 0 #050607,0 7px 12px #0009;display:grid;place-items:center;cursor:pointer;transition:transform .12s ease,filter .12s ease';
+  const clearPuckLogo = el('img');
+  clearPuckLogo.src = 'https://cdn.builder.io/api/v1/image/assets%2Ff11503eeae084753968caac3899a5d78%2F1183427f2aed401184bc2f96bb1a3303';
+  clearPuckLogo.alt = '';
+  clearPuckLogo.draggable = false;
+  clearPuckLogo.style.cssText = 'width:38px;height:38px;object-fit:contain;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0%,#e8e8e8 65%,#aeb4ba 100%);padding:3px;box-sizing:border-box;box-shadow:0 2px 4px #000a,inset 0 1px 2px #fff';
+  clearPlayersBtn.append(clearPuckLogo);
+  clearPlayersBtn.addEventListener('pointerdown', () => { if (!clearPlayersBtn.disabled) clearPlayersBtn.style.transform = 'translateY(3px)'; });
+  clearPlayersBtn.addEventListener('pointerup', () => { clearPlayersBtn.style.transform = ''; });
+  clearPlayersBtn.addEventListener('pointerleave', () => { clearPlayersBtn.style.transform = ''; });
   clearPlayersBtn.addEventListener('click', () => {
     selectedPlayerKeys.clear();
     paintFaces();
@@ -2731,8 +2742,9 @@ function renderCompare() {
       faces.append(emptyNote);
     }
     clearPlayersBtn.disabled = selectedPlayerKeys.size === 0;
-    clearPlayersBtn.style.opacity = clearPlayersBtn.disabled ? '.5' : '1';
+    clearPlayersBtn.style.opacity = clearPlayersBtn.disabled ? '.42' : '1';
     clearPlayersBtn.style.cursor = clearPlayersBtn.disabled ? 'default' : 'pointer';
+    clearPlayersBtn.style.filter = clearPlayersBtn.disabled ? 'grayscale(.7)' : 'none';
   };
   const addPlayer = key => {
     if (selectedPlayerKeys.has(key) || selectedPlayerKeys.size >= 6) return;
