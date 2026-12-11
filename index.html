@@ -746,7 +746,7 @@ function gamePoints(g) {
 
 function lineChart({values, min, max, labels, color = GOLD, dots = true, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
-                    yFmt = null, zeroLine = false}) {
+                    yFmt = null, zeroLine = false, yTicks = null}) {
   const W = 640, H = height, L = 40, R = 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -754,11 +754,13 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, height 
   const y = v => T + (max - v) / (max - min) * h;
   const x = i => L + (n === 1 ? w / 2 : i * w / (n - 1));
   const fmtY = yFmt || (v => nf(v, Number.isInteger(v) ? 0 : 1));
-  for (let i = 0; i <= 3; i++) {
-    const yy = T + h * i / 3, val = max - (max - min) * i / 3;
+  const ticks = Array.isArray(yTicks) ? yTicks : [0, 1, 2, 3].map(i => max - (max - min) * i / 3);
+  ticks.forEach(val => {
+    if (val < min || val > max) return;
+    const yy = y(val);
     svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, class: 'grid'}));
     svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, fmtY(val)));
-  }
+  });
   svg.append(svgEl('line', {x1: L, y1: T, x2: L, y2: T + h, class: 'axis'}));
   if (zeroLine && min < 0 && max > 0) {
     const y0 = y(0);
