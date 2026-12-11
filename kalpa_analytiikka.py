@@ -617,7 +617,7 @@ a{color:var(--gold)}a:hover{color:#fff}
 .topbar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:
   linear-gradient(105deg,#151515 0%,#101010 45%,#1b1608 100%);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:14px}
 .brand{display:flex;align-items:center;gap:14px;min-width:250px}
-.brand img{height:62px;width:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
+.brand img{height:76px;width:auto;max-width:100px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
 .brand h1{margin:0;font-size:30px;line-height:1.05;letter-spacing:-.02em}
 .brand p{margin:2px 0 0;color:var(--muted);font-size:13.5px;letter-spacing:.02em}
 nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-left:auto;padding:6px 4px 8px}
@@ -778,7 +778,7 @@ select[multiple]{background-image:none;padding-right:11px;min-height:120px}
 /* ---------- scoreboard ---------- */
 .score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:4px 0 6px}
 .score .side{display:grid;justify-items:center;gap:6px;text-align:center}
-.score .side img{height:54px;width:auto;object-fit:contain}
+.score .side img{height:76px;width:auto;max-width:100px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
 .score .side span{font-size:12.5px;color:#cfd3d6;font-weight:700}
 .score .mid{display:grid;justify-items:center}
 .score .mid b{font-size:40px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -953,10 +953,10 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .faces .face img{width:178px;height:178px;object-fit:cover;object-position:top center;border-radius:50%;
   border:4px solid var(--gold);background:#1a1a1a;
   box-shadow:0 16px 34px -14px rgba(0,0,0,.95),0 0 0 6px rgba(255,210,30,.12)}
-.faces .face figcaption{font-size:19px;font-weight:900;color:#fff;letter-spacing:-.01em}
+.faces .face figcaption{font-size:12px;font-weight:800;color:#d4d8dc;letter-spacing:.02em}
 .faces .face .face-name{font-size:14.5px;color:#c8cfd6;text-align:center;line-height:1.25;font-weight:600}
 @media(max-width:700px){.faces .face{width:120px}.faces .face img{width:114px;height:114px}
-  .faces .face figcaption{font-size:16px}.faces .face .face-name{font-size:12.5px}}
+  .faces .face figcaption{font-size:11px}.faces .face .face-name{font-size:12.5px}}
 .chart-card svg{width:100%;height:auto;display:block;overflow:visible}
 .chart-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .chart-head b{color:#fff;font-size:15px;white-space:nowrap}
@@ -1855,6 +1855,7 @@ function aggregateFor(arr) {
 }
 
 const playerList = aggregateFor(games).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+const playerFullName = p => [p.first, p.name].filter(Boolean).join(' ');
 
 /* Joukkueen keskiarvo tutkaprofiilia varten: keskiarvot pelaajakohtaisista luvuista
    (%-luvut pelaajakeskiarvoina, pisteet per ottelu ja m/min samoin). */
@@ -2495,7 +2496,7 @@ function playerCompareCard() {
   const controls = el('div', undefined, 'cmp-controls');
   const s1 = el('select'), s2 = el('select');
   playerList.forEach((p, i) => {
-    [s1, s2].forEach((s, k) => { const o = el('option', `#${p.jersey} ${p.name}`); o.value = p.key; s.append(o); if (i === k) s.selectedIndex = i; });
+    [s1, s2].forEach((s, k) => { const o = el('option', `#${p.jersey} ${playerFullName(p)}`); o.value = p.key; s.append(o); if (i === k) s.selectedIndex = i; });
   });
   controls.append(s1, s2);
   head.append(controls);
@@ -3040,7 +3041,7 @@ function renderCompare() {
   pick.size = 8;
   pick.id = 'cmpPick';
   playerList.forEach((p, i) => {
-    const o = el('option', `#${p.jersey} ${p.name}`);
+    const o = el('option', `#${p.jersey} ${playerFullName(p)}`);
     o.value = p.key;
     if (i < 2) o.selected = true;
     pick.append(o);
@@ -3058,8 +3059,8 @@ function renderCompare() {
     chosen.forEach(p => {
       const fig = el('figure', undefined, 'face');
       if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; fig.append(img); }
-      fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
-      fig.title = p.name;
+      fig.append(el('figcaption', `#${p.jersey}`), el('span', playerFullName(p), 'face-name'));
+      fig.title = playerFullName(p);
       faces.append(fig);
     });
     if (!chosen.length) faces.append(el('span', 'Valitse pelaajia', 'note'));
@@ -3164,7 +3165,7 @@ function renderCompare() {
     const metric = metricSel.value;
     const scope = windowGames();
     const m = stats(scope);
-    const labels = chosen.map(p => p.name);
+    const labels = chosen.map(playerFullName);
     const vals = chosen.map(p => (m.get(p.key) || {})[metric] || 0);
     const max = Math.max(1, ...vals.map(v => v || 0));
     const W = 760, H = 280, L = 46, T = 22, B = 46, R = 20;
@@ -3193,7 +3194,7 @@ function renderCompare() {
     /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
     chartHead.children[0].textContent = `Palkkikuva: ${metricSel.options[metricSel.selectedIndex].textContent}`;
     chartHead.children[1].textContent = winSel.options[winSel.selectedIndex].textContent;
-    chartBox.append(legendLine(chosen.map((p, i) => ({name: p.name, color: SERIES[i % SERIES.length]}))));
+    chartBox.append(legendLine(chosen.map((p, i) => ({name: playerFullName(p), color: SERIES[i % SERIES.length]}))));
 
     /* tutkakuva oikeaan sarakkeeseen: valittujen pelaajien profiilit */
     const radarHead = el('div', undefined, 'chart-head');
@@ -3210,7 +3211,7 @@ function renderCompare() {
     chosen.forEach((p, i) => radarLegend.append(lgLine(SERIES[i % SERIES.length], p.name)));
     radarCardEl.replaceChildren(radarHead,
       compareRadar(chosen.map((p, i) => ({
-        name: p.name, color: SERIES[i % SERIES.length],
+        name: playerFullName(p), color: SERIES[i % SERIES.length],
         values: radarFromRows(rowsFor(p.key, scope))}))),
       radarLegend, radarInfoBox());
 
@@ -3219,7 +3220,7 @@ function renderCompare() {
     tableBox.replaceChildren(table(['Pelaaja', 'Ottelut', 'Pisteet', '+/−', 'm/min', 'M', 'S', 'L', 'Syöttö-%', 'Corsi-%'],
       chosen.map(p => {
         const v = m.get(p.key) || {};
-        return [p.name, v.games || 0, rankedNode(v.points || 0, col('points'), v.points || 0),
+        return [playerFullName(p), v.games || 0, rankedNode(v.points || 0, col('points'), v.points || 0),
           rankedNode(signed(v.pm || 0), col('pm'), v.pm || 0),
           rankedNode(nf(v.rate), col('rate'), v.rate),
           rankedNode(v.goals || 0, col('goals'), v.goals || 0),
@@ -3351,17 +3352,18 @@ function rink(points, opts) {
   const goalL = 4, goalR = LW - 4, blueL = 22.86, blueR = LW - 22.86;
 
   /* ---------- värjätty alue: tolpat → b-pisteet → siniviiva ---------- */
-  const posts = [LH / 2 - 0.9, LH / 2 + 0.9];  // tolpat 1,83 m maalin leveydestä
+  const posts = [LH / 2 - 3.66, LH / 2 + 3.66]; // maalivahdin alueen ylä- ja alakulmat
   const foY = [6.05, LH - 6.05];               // b-pisteiden etäisyys laidasta 6,05 m
   const foL = 17.23, foR = LW - 17.23;         // b-pisteet 17,23 m päädystä (= 6,77 m siniviivasta)
   [0, 1].forEach(side => {
     const gl = side === 0 ? goalL : goalR;
     const fx = side === 0 ? foL : foR;
     const bl = side === 0 ? blueL : blueR;
-    /* tolpat → lähimmät b-pisteet */
+    /* maalivahdin alueen kulmat → lähimmät B-pisteet */
     posts.forEach(py => {
       const near = py < LH / 2 ? foY[0] : foY[1];
-      svg.append(svgEl('line', {x1: X(gl), y1: Y(py), x2: X(fx), y2: Y(near),
+      const creaseX = gl + (side === 0 ? 1 : -1) * 1.22;
+      svg.append(svgEl('line', {x1: X(creaseX), y1: Y(py), x2: X(fx), y2: Y(near),
         stroke: RED, 'stroke-width': 1.5, opacity: '.85'}));
     });
     /* b-pisteet → siniviiva kohtisuoraan */
@@ -3369,7 +3371,7 @@ function rink(points, opts) {
       stroke: RED, 'stroke-width': 1.5, opacity: '.85'})));
     /* täytetty sektori tolppien ja b-pisteiden rajaamana */
     svg.append(svgEl('path', {
-      d: `M${X(gl)} ${Y(posts[0])} L${X(fx)} ${Y(foY[0])} L${X(fx)} ${Y(foY[1])} L${X(gl)} ${Y(posts[1])} Z`,
+      d: `M${X(gl + (side === 0 ? 1 : -1) * 1.22)} ${Y(posts[0])} L${X(fx)} ${Y(foY[0])} L${X(fx)} ${Y(foY[1])} L${X(gl + (side === 0 ? 1 : -1) * 1.22)} ${Y(posts[1])} Z`,
       fill: 'rgba(255,210,30,.18)', stroke: 'none'}));
     /* sektorin jatko b-pisteiltä siniviivalle */
     svg.append(svgEl('path', {
