@@ -2769,6 +2769,14 @@ function renderCompare() {
   /* Ottelukohtainen mittarikehitys ja vertailugraafit ennen laukaisukarttoja. */
   const timelineBox = el('div');
   timelineBox.className = 'player-timeline';
+  // Vertailun ottelukohtaisen kehityksen näyttötapa: yksittäiset ottelut tai keskiarvo.
+  const timelineModeSel = el('select');
+  [['games', 'Ottelukohtaiset arvot'], ['average', 'Keskiarvo']].forEach(([v, t]) => {
+    const o = el('option', t); o.value = v; timelineModeSel.append(o);
+  });
+  timelineModeSel.value = 'games';
+  timelineModeSel.style.cssText = 'width:100%;max-width:260px;min-width:0;box-sizing:border-box;margin:0 0 8px;text-align:left';
+  timelineModeSel.addEventListener('change', () => paint());
   const rinkWrap = el('div');
   rinkWrap.className = 'chart-grid';
   const duo = el('div', undefined, 'cmp-duo');
