@@ -1017,7 +1017,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false, showMissingDots = true, zeroLine = false, showAvgLine = true, showSeries = true}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false, showMissingDots = true, zeroLine = false, showAvgLine = true, showSeries = true, connectMissing = false}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -1080,11 +1080,22 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
   if (showSeries) series.forEach((s, si) => {
     const color = s.color || SERIES[si % SERIES.length];
     let path = '', started = false;
-    s.values.forEach((v, i) => {
-      if (v == null) { started = false; return; }
-      path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
-      started = true;
-    });
+    if (connectMissing) {
+      /* Henkilökohtaisessa ottelusarjassa yhdistetään pelaajan mitatut ottelupisteet
+         myös silloin, kun yksittäisestä ottelusta puuttuu tilastorivi. Pisteet
+         piirretään silti vain niihin otteluihin, joista arvo löytyy. */
+      s.values.forEach((v, i) => {
+        if (v == null) return;
+        path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
+        started = true;
+      });
+    } else {
+      s.values.forEach((v, i) => {
+        if (v == null) { started = false; return; }
+        path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
+        started = true;
+      });
+    }
     if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color, 'stroke-width': 2.2}));
     if (!dotsOnTop) s.values.forEach((v, i) => {
       if (v == null) return;
@@ -2952,7 +2963,7 @@ function renderCompare() {
           labels: timelineGames.map((g, i) => String(i + 1)), dates: timelineGames.map(g => g.iso),
           highlightAdjacentDays: true, min: lo, max: hi,
           dotColors: timelineGames.map(gameResultColor), series: perGameSeries, height: 270,
-          showMissingDots: false, zeroLine: metric === 'pm',
+          showMissingDots: false, connectMissing: true, zeroLine: metric === 'pm',
           showAvgLine: timelineModeSel.value === 'average',
           showSeries: timelineModeSel.value === 'games'
         }),
