@@ -1954,13 +1954,13 @@ function renderHome() {
                            {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], 3)})]);
     cards.push(['goals', chartCard('Tehdyt ja päästetyt maalit',
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
-        integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
-                 {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: BAD, avg: true}], height: 210}),
+        integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: '#39ff14', avg: true},
+                 {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: '#ff3030', avg: true}], height: 210}),
       {value: `ka. Tehdyt ${nf(avg(arr.map(g => g.goalsFor)))} · ka. Päästetyt ${nf(avg(arr.map(g => g.goalsAgainst)))}`, 
-       legend: legendLine([{name: 'Tehdyt maalit', color: GOLD},
-                           {name: 'Tehdyt (kum. ka.)', color: GOLD, dashed: true},
-                           {name: 'Päästetyt maalit', color: BAD},
-                           {name: 'Päästetyt (kum. ka.)', color: BAD, dashed: true}], null, true)})]);
+       legend: legendLine([{name: 'Tehdyt maalit', color: '#39ff14'},
+                           {name: 'Tehdyt (kum. ka.)', color: '#39ff14', dashed: true},
+                           {name: 'Päästetyt maalit', color: '#ff3030'},
+                           {name: 'Päästetyt (kum. ka.)', color: '#ff3030', dashed: true}], null, true)})]);
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
       lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels, color: '#55b9ff', height: 210,
         yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}),
