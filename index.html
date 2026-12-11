@@ -2718,12 +2718,12 @@ function renderCompare() {
   /* aikaväli: koko kausi tai viimeiset 10 / 5 ottelua */
   const winSel = el('select');
   winSel.id = 'cmpWindow';
-  [['kaikki', 'Koko kausi'], ['10', '10 viimeisintä ottelua'], ['5', '5 viimeisintä ottelua']]
+  [['kaikki', 'Kaikki'], ['10', '10 ottelua'], ['5', '5 ottelua']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; winSel.append(o); });
   const ctrlRow = el('div');
-  ctrlRow.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;min-width:0';
-  winSel.style.width = '100%';
-  metricSel.style.width = '100%';
+  ctrlRow.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0';
+  winSel.style.cssText = 'width:min(100%,260px);text-align:center';
+  metricSel.style.cssText = 'width:min(100%,260px);text-align:center';
   ctrlRow.append(winSel, metricSel);
   /* aikaväli- ja mittarivalikot roolivalinnan jälkeen, ennen pudotusaluetta */
   roleRow.append(ctrlRow);
@@ -2915,8 +2915,18 @@ function renderCompare() {
       : key === 'rate' ? nf(v[key])
       : (v[key] == null ? '—' : nf(v[key], 0));
     const tableKeys = [...baseMetricKeys, ...extraMetricKeys];
+    /* Taulukon järjestys seuraa valittua mittaria; puuttuvat arvot jäävät loppuun. */
+    const tablePlayers = [...chosen].sort((a, b) => {
+      const avRaw = m.get(a.key)?.[metric], bvRaw = m.get(b.key)?.[metric];
+      const av = avRaw == null || !Number.isFinite(Number(avRaw)) ? null : Number(avRaw);
+      const bv = bvRaw == null || !Number.isFinite(Number(bvRaw)) ? null : Number(bvRaw);
+      if (av == null && bv == null) return a.name.localeCompare(b.name, 'fi');
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      return metric === 'conceded' ? av - bv : bv - av;
+    });
     tableBox.replaceChildren(table(['Pelaaja', 'Ottelut', ...tableKeys.map(k => metricLabel[k])],
-      chosen.map(p => {
+      tablePlayers.map(p => {
         const v = m.get(p.key) || {};
         return [p.name, v.games || 0, ...tableKeys.map(k => rankedNode(metricValue(v, k), col(k), v[k]))];
       })));
