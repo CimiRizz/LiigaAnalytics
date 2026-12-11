@@ -882,18 +882,21 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
   const n = Math.max(1, labels.length);
   const y = v => T + (max - v) / (max - min) * h;
   const x = i => L + (n === 1 ? w / 2 : i * w / (n - 1));
-  for (let i = 0; i <= 3; i++) {
-    const yy = T + h * i / 3, val = max - (max - min) * i / 3;
+  const axisTicks = integerTicks
+    ? Array.from({length: Math.floor(max) - Math.ceil(min) + 1}, (_, i) => Math.ceil(min) + i)
+    : Array.from({length: 4}, (_, i) => max - (max - min) * i / 3);
+  axisTicks.forEach(val => {
+    const yy = y(val);
     svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, class: 'grid'}));
-    svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, nf(val, Number.isInteger(val) ? 0 : 1)));
-  }
+    svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, nf(val, 0)));
+  });
   svg.append(svgEl('line', {x1: L, y1: T, x2: L, y2: T + h, class: 'axis'}));
   if (avgLine) {
     const mean = avg(series.flatMap(s => s.values));
@@ -1854,7 +1857,7 @@ function renderHome() {
         labels, color: '#e6e6e6', height: 210}), {value: nf(avg(arr.map(g => g.shots)))})]);
     cards.push(['goals', chartCard('Maalit ja päästetyt maalit (ka.)',
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
-        series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
+        integerTicks: true, series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
                  {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: BAD, avg: true}], height: 210}),
       {value: `Tehdyt ka. ${nf(avg(arr.map(g => g.goalsFor)))} · Päästetyt ka. ${nf(avg(arr.map(g => g.goalsAgainst)))}`,
        legend: legendLine([{name: 'Tehdyt maalit', color: GOLD},
