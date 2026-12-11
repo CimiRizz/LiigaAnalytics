@@ -2618,16 +2618,26 @@ function renderCompare() {
       status.style.cssText = `font-size:12px;color:${chosen ? '#e5c34b' : '#aeb7c2'};white-space:nowrap`;
       row.append(jersey, identity, status);
       row.title = chosen ? 'Pelaaja on jo vertailussa' : 'Vedä pelaaja vertailualueelle';
-      if (!chosen && selectedPlayerKeys.size < 6) row.addEventListener('dragstart', e => {
-        e.dataTransfer.setData('text/player-key', p.key); e.dataTransfer.effectAllowed = 'copy';
-      });
+      if (!chosen && selectedPlayerKeys.size < 6) {
+        row.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', p.key);
+          e.dataTransfer.setData('text/player-key', p.key);
+          e.dataTransfer.effectAllowed = 'copy';
+        });
+        // Kosketusnäytöillä raahaus ei aina ole käytettävissä: napautus lisää pelaajan.
+        row.addEventListener('click', () => addPlayer(p.key));
+      }
       available.append(row);
     });
     faces.replaceChildren();
     playerList.filter(p => selectedPlayerKeys.has(p.key)).forEach(p => {
       const fig = el('figure', undefined, 'face');
       fig.draggable = true;
-      fig.addEventListener('dragstart', e => { e.dataTransfer.setData('text/player-key', p.key); e.dataTransfer.effectAllowed = 'move'; });
+      fig.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', p.key);
+        e.dataTransfer.setData('text/player-key', p.key);
+        e.dataTransfer.effectAllowed = 'move';
+      });
       if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; fig.append(img); }
       fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
       const remove = el('button', '×');
@@ -2651,7 +2661,7 @@ function renderCompare() {
     target.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
     target.addEventListener('drop', e => {
       e.preventDefault();
-      const key = e.dataTransfer.getData('text/player-key');
+      const key = e.dataTransfer.getData('text/player-key') || e.dataTransfer.getData('text/plain');
       if (!key) return;
       if (target === faces) addPlayer(key);
       else removePlayer(key);
