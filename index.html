@@ -2582,7 +2582,7 @@ function renderCompare() {
   listPanel.append(available);
   pickerRow.append(roleRow, listPanel);
   const faces = el('div', undefined, 'faces');
-  faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;box-sizing:border-box;padding:12px;border:1px dashed #69717b;border-radius:12px;margin-top:1cm';
+  faces.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:1cm;overflow:hidden';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
   roleRow.append(faces);
   pickWrap.append(pickerRow);
@@ -2628,6 +2628,7 @@ function renderCompare() {
     faces.replaceChildren();
     playerList.filter(p => selectedPlayerKeys.has(p.key)).forEach(p => {
       const fig = el('figure', undefined, 'face');
+      fig.style.cssText = 'margin:0;display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;min-width:0;overflow:hidden';
       fig.draggable = true;
       fig.addEventListener('dragstart', e => {
         draggingPlayerKey = p.key;
@@ -2636,7 +2637,7 @@ function renderCompare() {
         e.dataTransfer.effectAllowed = 'move';
       });
       fig.addEventListener('dragend', () => { draggingPlayerKey = null; });
-      if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; fig.append(img); }
+      if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; img.style.cssText = 'width:min(100%,76px);height:auto;aspect-ratio:1;object-fit:cover;object-position:top center;border-radius:50%'; fig.append(img); }
       fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
       const remove = el('button', '×');
       remove.type = 'button';
