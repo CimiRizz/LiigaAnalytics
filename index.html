@@ -376,10 +376,10 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .faces .face img{width:178px;height:178px;object-fit:cover;object-position:top center;border-radius:50%;
   border:4px solid var(--gold);background:#1a1a1a;
   box-shadow:0 16px 34px -14px rgba(0,0,0,.95),0 0 0 6px rgba(255,210,30,.12)}
-.faces .face figcaption{font-size:19px;font-weight:900;color:#fff;letter-spacing:-.01em}
+.faces .face figcaption{font-size:13px;font-weight:900;color:#fff;letter-spacing:-.01em}
 .faces .face .face-name{font-size:14.5px;color:#c8cfd6;text-align:center;line-height:1.25;font-weight:600}
 @media(max-width:700px){.faces .face{width:120px}.faces .face img{width:114px;height:114px}
-  .faces .face figcaption{font-size:16px}.faces .face .face-name{font-size:12.5px}}
+  .faces .face figcaption{font-size:12px}.faces .face .face-name{font-size:12.5px}}
 .chart-card svg{width:100%;height:auto;display:block;overflow:visible}
 .chart-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .chart-head b{color:#fff;font-size:15px;white-space:nowrap}
@@ -2605,9 +2605,12 @@ function renderCompare() {
       jersey.style.cssText = 'font-weight:800;color:#e5c34b;text-align:center;font-size:10px;font-variant-numeric:tabular-nums';
       const identity = el('div');
       identity.style.cssText = 'display:flex;min-width:0;flex:1;overflow:hidden';
-      const rawPlayerName = String(p.name || p.firstName || p.first_name || p.firstname || '').trim();
-      const playerNameText = rawPlayerName.includes(',') ? rawPlayerName.split(',').slice(1).join(' ').trim() + ' ' + rawPlayerName.split(',')[0].trim() : rawPlayerName;
-      const playerName = el('strong', playerNameText || rawPlayerName);
+      const firstName = String(p.first || p.firstName || p.first_name || p.firstname || '').trim();
+      const rawPlayerName = String(p.name || '').trim();
+      const playerNameText = firstName && rawPlayerName && !rawPlayerName.toLowerCase().startsWith(firstName.toLowerCase())
+        ? firstName + ' ' + rawPlayerName
+        : (rawPlayerName.includes(',') ? rawPlayerName.split(',').slice(1).join(' ').trim() + ' ' + rawPlayerName.split(',')[0].trim() : rawPlayerName || firstName);
+      const playerName = el('strong', playerNameText);
       playerName.title = p.name;
       playerName.style.cssText = 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px';
       identity.append(playerName);
