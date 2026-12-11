@@ -2899,12 +2899,14 @@ function rink(points, opts) {
     x1: X(gx), y1: Y(goalLineEnd), x2: X(gx), y2: Y(LH - goalLineEnd),
     stroke: lineRed, 'stroke-width': .9, opacity: '.58'
   })));
+  /* Siniviivojen ja keskiviivan päät jätetään viivan puolikkaan paksuuden verran laidan sisäpuolelle. */
+  const wideLineInset = 3.3 / 2;
   [blueL, blueR].forEach(bx => svg.append(svgEl('line', {
-    x1: X(bx), y1: Y(0), x2: X(bx), y2: Y(LH),
+    x1: X(bx), y1: Y(0) + wideLineInset, x2: X(bx), y2: Y(LH) - wideLineInset,
     stroke: lineBlue, 'stroke-width': 3.3, opacity: '.48'
   })));
   svg.append(svgEl('line', {
-    x1: X(centerX), y1: Y(0), x2: X(centerX), y2: Y(LH),
+    x1: X(centerX), y1: Y(0) + wideLineInset, x2: X(centerX), y2: Y(LH) - wideLineInset,
     stroke: lineRed, 'stroke-width': 3.3, opacity: '.48'
   }));
 
