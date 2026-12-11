@@ -2584,8 +2584,7 @@ function renderCompare() {
   const faces = el('div', undefined, 'faces');
   faces.style.cssText = 'display:flex;flex-wrap:nowrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:1cm;overflow-x:auto;overflow-y:hidden';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
-  roleRow.append(faces);
-  pickWrap.append(pickerRow);
+  pickWrap.append(pickerRow, faces);
   head.append(pickWrap);
   card.append(head);
 
