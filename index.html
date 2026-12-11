@@ -245,7 +245,16 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .sum-table table td:first-child{white-space:nowrap}
 .sum-table table tbody tr:last-child{background:rgba(255,210,30,.10)}
 .sum-table table tbody tr:last-child td{border-top:1px solid rgba(255,210,30,.45);color:#fff}
-.legend-filter{gap:6px;justify-content:center;width:100%}
+ .legend-filter{gap:6px;justify-content:center;width:100%}
+.shot-sit-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;margin-top:2px}
+.shot-map-head-controls{display:flex;flex-direction:column;align-items:stretch;width:100%;gap:8px}
+.shot-map-selectors{display:flex;flex-direction:column;align-items:center;gap:7px;width:100%}
+.shot-map-select-row{display:flex;justify-content:center;width:100%}
+.shot-map-select-row select{width:min(100%,320px);max-width:320px}
+.shot-stats-pill{display:block;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(8px,2.1vw,12px);line-height:1.35;padding:5px 4px}
+.shot-map-details{margin-top:8px;color:var(--muted);font-size:12px}
+.shot-map-details summary{cursor:pointer;color:var(--muted);font-size:12px}
+.shot-map-details .note{margin:6px 0}
 .legend-item{display:inline-flex;align-items:center;cursor:pointer;font:inherit;font-size:12.5px;
   padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line2);
   color:var(--ink);transition:opacity .15s,border-color .15s,background .15s}
@@ -1286,7 +1295,8 @@ function shotLegend(onChange) {
     };
     box.append(b);
   });
-  /* pelitilannesuodatin: 5v5 / ylivoima / alivoima */
+  /* Pelitilannesuodattimet omalle rivilleen. */
+  const sitRow = el('div', undefined, 'shot-sit-row');
   const sits = [
     ['even', '5v5', 'EvenStrengthShot'],
     ['pp', 'YV', 'PowerplayShot'],
@@ -1304,8 +1314,9 @@ function shotLegend(onChange) {
       b.setAttribute('aria-pressed', activeSits.has(key) ? 'true' : 'false');
       if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code)});
     };
-    box.append(b);
+    sitRow.append(b);
   });
+  box.append(sitRow);
 
   box.allKinds = () => [...active];
   /* valitut pelitilanteet koodeina; tyhjä lista = ei suodateta */
@@ -1319,9 +1330,9 @@ function shotMapCard(scopeLabel, opts) {
   const head = el('div', undefined, 'cardhead');
   head.append(el('h2', `Laukauskartta – ${scopeLabel}`));
   const rinkBox = el('div', undefined, 'rink-wrap');
-  const stat = el('span', undefined, 'pill');
+  const stat = el('span', undefined, 'pill shot-stats-pill');
   /* tilastopilleri kortin otsikkoriville, jotta se päivittyy suodatuksen mukana */
-  const headCtrl = el('div', undefined, 'cardhead-ctrl');
+  const headCtrl = el('div', undefined, 'cardhead-ctrl shot-map-head-controls');
   headCtrl.append(stat);
 
   /* otteluvalikko: koko kausi, kotipelit, vieraspelit tai yksittäinen ottelu */
@@ -1337,13 +1348,19 @@ function shotMapCard(scopeLabel, opts) {
     og.append(op);
   });
   venueSel.append(og);
-  headCtrl.append(venueSel);
+  const selectRows = el('div', undefined, 'shot-map-selectors');
+  const venueRow = el('div', undefined, 'shot-map-select-row');
+  venueRow.append(venueSel);
+  selectRows.append(venueRow);
   /* erävalinta kaukalokartalle */
   const periodSel = el('select');
   periodSel.id = 'shotPeriodPick';
   [['all', 'Kaikki erät'], ['1', '1. erä'], ['2', '2. erä'], ['3', '3. erä'], ['4', 'Jatkoaika']]
     .forEach(([v, t]) => { const op = el('option', t); op.value = v; periodSel.append(op); });
-  headCtrl.append(periodSel);
+  const periodRow = el('div', undefined, 'shot-map-select-row');
+  periodRow.append(periodSel);
+  selectRows.append(periodRow);
+  headCtrl.append(selectRows);
   head.append(headCtrl);
   card.append(head);
 
@@ -1412,7 +1429,11 @@ function shotMapCard(scopeLabel, opts) {
   venueSel.onchange = paint;
   periodSel.addEventListener('change', paint);
   periodSel.onchange = paint;
-  card.append(el('p', 'Lähde: liiga.fi kaukalokartat – jokaisen laukauksen sijainti, laukaisija ja blokkaaja.', 'note'));
+  const sourceDetails = el('details', undefined, 'shot-map-details');
+  sourceDetails.append(el('summary', 'Tietoja kartan lähteestä'));
+  sourceDetails.append(el('p', 'Lähde: liiga.fi kaukalokartat – jokaisen laukauksen sijainti, laukaisija ja blokkaaja.', 'note'));
+  sourceDetails.append(el('p', 'Kaikissa kartoissa KalPa hyökkää oikealle samaan päätyyn; erä- ja ottelukohtaiset laukaukset on käännetty tätä vastaavasti.', 'note'));
+  card.append(sourceDetails);
   paint();
   return card;
 }
