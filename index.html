@@ -386,8 +386,8 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statbox .row.win-head strong{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .statbox .row.win-row strong{text-align:right;min-width:0}
 .statbox .row.win-row span{flex:1 1 auto;min-width:120px}
-.statbox .row.win-head span,.statbox .row.win-row{display:flex;gap:10px;align-items:baseline}
-.statbox .row.win-row > strong,.statbox .row.win-head > strong{flex:1 1 0;min-width:0;text-align:right}
+.statbox .row.win-head span,.statbox .row.win-row span{min-width:0}
+.statbox .row.win-row > strong,.statbox .row.win-head > strong{min-width:0;text-align:center;justify-self:stretch}
 .statbox .row.win-row > strong{background:transparent}
 .statbox .row.win-row > strong.z-top{background:rgba(22,101,52,.55);box-shadow:inset 0 0 0 1px #1c6b38;border-radius:6px;padding:1px 6px}
 .statbox .row.win-row > strong.z-top10{background:rgba(74,222,128,.13);box-shadow:inset 0 0 0 1px #3f7a4e;border-radius:6px;padding:1px 6px}
@@ -671,13 +671,18 @@ function statBox(title, items, opts) {
   /* yhdistetty laatikko: yksi rivi ja useita aikavälejä vierekkäin */
   if (opts && opts.windows && opts.windows.length) {
     const names = opts.windows.map(w => w.title);
+    const columns = `minmax(150px, 1.5fr) repeat(${names.length}, minmax(0, 1fr))`;
     const head = el('div', undefined, 'row win-head');
+    head.style.display = 'grid';
+    head.style.gridTemplateColumns = columns;
     head.append(el('span', ''));
     names.forEach(t => head.append(el('strong', t)));
     box.append(head);
     const list = el('div', undefined, 'rows');
     items.forEach(([label, values, zones]) => {
       const r = el('div', undefined, 'row win-row');
+      r.style.display = 'grid';
+      r.style.gridTemplateColumns = columns;
       r.append(el('span', label));
       (values || []).forEach((value, i) => {
         const b = el('strong');
