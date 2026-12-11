@@ -298,7 +298,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .info-box ul{margin:6px 0 0;padding-left:18px}
 .info-box li{margin:2px 0}
 /* uudet: graafikortit, tilastolaatikot, linkit */
-.chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chart-grid{display:grid;grid-template-columns:repeat(var(--rink-columns,3),minmax(0,1fr));gap:12px}
 .chart-grid.full{grid-template-columns:minmax(0,1fr)}
 /* pelaajan ottelukohtainen tarkka tilasto */
 .game-detail{margin-bottom:12px}
@@ -2895,7 +2895,9 @@ function renderCompare() {
           rankedNode(pct(v.corsiPct), col('corsiPct'), v.corsiPct)];
       })));
 
-    chosen.slice(0, 3).forEach(p => {
+    const rinkCount = Math.min(chosen.length, 6);
+    rinkWrap.style.setProperty('--rink-columns', rinkCount > 3 ? '3' : String(Math.max(1, rinkCount)));
+    chosen.slice(0, 6).forEach(p => {
       rinkWrap.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
     });
   };
