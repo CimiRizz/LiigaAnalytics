@@ -2235,15 +2235,28 @@ function matchAnalysisCard() {
     const tabs = el('div', undefined, 'tabs');
     const panes = el('div');
     const defs = [
-      ['Yhteenveto', () => table(['Tilasto', 'KalPa', 'Vastustaja'], [
-        ['Laukaukset', g.shots ?? '—', g.shotsAgainst ?? '—'],
-        ['Maalit', g.goalsFor, g.goalsAgainst],
-        ['YV-maalit', `${g.ppGoals ?? '—'}/${g.pp ?? '—'}`, '—'],
-        ['AV-maalit', `${g.shGoals ?? '—'}/${g.sh ?? '—'}`, '—'],
-        ['Rangaistusminuutit', g.penaltyMinutes ?? '—', '—'],
-        ['Kiekonhallinta', pct(g.possession), g.possession == null ? '—' : pct(100 - g.possession)],
-        ['m/min', nf(teamRate([g])), '—'],
-      ])],
+      ['Yhteenveto', () => {
+        const pane = el('div');
+        pane.append(table(['Tilasto', 'KalPa', 'Vastustaja'], [
+          ['Laukaukset', g.shots ?? '—', g.shotsAgainst ?? '—'],
+          ['Maalit', g.goalsFor, g.goalsAgainst],
+          ['YV-maalit', `${g.ppGoals ?? '—'}/${g.pp ?? '—'}`, '—'],
+          ['AV-maalit', `${g.shGoals ?? '—'}/${g.sh ?? '—'}`, '—'],
+          ['Rangaistusminuutit', g.penaltyMinutes ?? '—', '—'],
+          ['Kiekonhallinta', pct(g.possession), g.possession == null ? '—' : pct(100 - g.possession)],
+          ['m/min', nf(teamRate([g])), '—'],
+        ]));
+        const shotBox = el('div', undefined, 'shot-row');
+        shotBox.style.marginTop = '14px';
+        const pts = shotsOf([g], {teamId: g.teamId || TEAM_ID});
+        shotBox.append(chartCard('Laukauskartta', (() => {
+          const wrap = el('div', undefined, 'rink-wrap');
+          wrap.append(rink(pts));
+          return wrap;
+        })(), {legend: shotLegend()}));
+        pane.append(shotBox);
+        return pane;
+      }],
       ['Maalivahti', () => {
         const pane = el('div');
         pane.append(g.goalie ? table(['Maalivahti', 'Torjunnat', 'Päästetyt', 'Torjunta-%'], [
@@ -2258,13 +2271,6 @@ function matchAnalysisCard() {
         pane.append(chartCard('Vastustajan laukaukset ja maalit', rinkWrap,
           {legend: shotLegend()}));
         return pane;
-      }],
-      ['Laukaisukartta', () => {
-        const box = el('div');
-        const pts = shotsOf([g], {teamId: g.teamId || TEAM_ID});
-        box.append(rink(pts));
-        box.append(shotLegend());
-        return box;
       }],
     ];
     defs.forEach(([label, build], i) => {
