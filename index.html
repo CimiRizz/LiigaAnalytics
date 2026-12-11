@@ -2656,28 +2656,11 @@ function renderCompare() {
     vals.forEach((v, i) => {
       const x = L + bw * i + bw * 0.2, barW = bw * 0.6;
       if (metric === 'points') {
-        /* Pisteet pinottuna: maalit alaosassa, syötöt niiden päällä.
-           Tarkat M- ja S-lukemat näytetään aina myös palkin alla. */
-        const player = m.get(chosen[i].key) || {};
-        const goals = Math.round(player.goals || 0), assists = Math.round(player.assists || 0);
-        const goalH = h * goals / max, assistH = h * assists / max;
-        const baseY = T + h;
-        if (goals > 0) {
-          const gy = baseY - goalH;
-          svg.append(svgEl('rect', {x, y: gy, width: barW, height: goalH,
-            rx: assists ? 0 : 4, fill: GOLD}));
-        }
-        if (assists > 0) {
-          const ay = baseY - goalH - assistH;
-          svg.append(svgEl('rect', {x, y: ay, width: barW, height: assistH, rx: 4, fill: COLD}));
-        }
-        const totalH = goalH + assistH, yy = baseY - totalH;
+        /* Pisteet esitetään yhtenäisinä vertikaalisina palkkeina. */
+        const bh = Math.max(2, h * ((v || 0) / max)), yy = T + h - bh;
+        svg.append(svgEl('rect', {x, y: yy, width: barW, height: bh, rx: 4, fill: GOLD}));
         svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 16, yy - 8), 'text-anchor': 'middle',
           fill: '#000080', style: 'font-weight:900;font-size:15px'}, fmtV(v)));
-        svg.append(svgEl('text', {x: x + barW / 2, y: H - 53, 'text-anchor': 'middle',
-          fill: '#000080', style: 'font-weight:900;font-size:14px'}, `M ${nf(goals, 0)}`));
-        svg.append(svgEl('text', {x: x + barW / 2, y: H - 34, 'text-anchor': 'middle',
-          fill: '#000080', style: 'font-weight:900;font-size:14px'}, `S ${nf(assists, 0)}`));
       }else {
         const bh = Math.max(2, h * ((v || 0) / max)), yy = T + h - bh;
         const color = SERIES[i % SERIES.length];
