@@ -1922,7 +1922,10 @@ function renderHome() {
                            {name: 'Päästetyt (kum. ka.)', color: BAD, dashed: true}])})]);
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
       lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels, color: GOOD, height: 210,
-        yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}), {value: pct(avg(arr.map(g => g.faceoffPct)))})]);
+        yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}),
+      {value: pct(avg(arr.map(g => g.faceoffPct))),
+       legend: legendLine([{name: 'Aloitusvoitot', color: GOOD},
+                           {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true}])})]);
     cards.push(['pp', chartCard('Ylivoima ja alivoima (kpl / ottelu)',
       multiLineChart({labels, min: 0, max: Math.max(3, ...arr.map(g => Math.max(g.pp || 0, g.sh || 0))),
         dotColors: arr.map(gameResultColor), series: [{name: 'YV', values: arr.map(g => g.pp), color: GOLD, avg: true},
