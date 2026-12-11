@@ -2612,7 +2612,6 @@ function renderCompare() {
       const identity = el('div');
       identity.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0';
       identity.append(el('strong', p.name));
-      identity.append(el('span', playerRole(p) === 'G' ? 'Maalivahti' : playerRole(p) === 'D' ? 'Puolustaja' : 'Hyökkääjä', 'note'));
       const status = el('span', chosen ? 'Vertailussa ✓' : '⠿ Vedä');
       status.style.cssText = `font-size:12px;color:${chosen ? '#e5c34b' : '#aeb7c2'};white-space:nowrap`;
       row.append(jersey, identity, status);
