@@ -2615,6 +2615,7 @@ function renderCompare() {
         row.addEventListener('dragstart', e => {
           draggingPlayerKey = p.key;
           e.dataTransfer.setData('text/plain', p.key);
+          e.dataTransfer.setData('text', p.key);
           e.dataTransfer.setData('text/player-key', p.key);
           e.dataTransfer.effectAllowed = 'copy';
         });
@@ -2668,17 +2669,24 @@ function renderCompare() {
       draggingPlayerKey = null;
     });
   };
-  allowDrop(faces);
   allowDrop(available);
-  // Pudotusalueen lapsielementit voivat olla selaimesta riippuen varsinaisena drop-kohteena.
-  roleRow.addEventListener('dragover', e => {
-    if (faces.contains(e.target)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  // Koko pudotusalueen tapahtumat käsitellään yhteisestä wrapperista,
+  // jotta myös kuvien ja tyhjän alueen päältä pudottaminen toimii.
+  pickWrap.addEventListener('dragenter', e => {
+    if (faces.contains(e.target)) e.preventDefault();
   });
-  roleRow.addEventListener('drop', e => {
+  pickWrap.addEventListener('dragover', e => {
     if (!faces.contains(e.target)) return;
     e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  pickWrap.addEventListener('drop', e => {
+    if (!faces.contains(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
     const key = e.dataTransfer.getData('text/player-key') ||
-      e.dataTransfer.getData('text/plain') || draggingPlayerKey;
+      e.dataTransfer.getData('text/plain') ||
+      e.dataTransfer.getData('text') || draggingPlayerKey;
     if (key) addPlayer(key);
     draggingPlayerKey = null;
   });
