@@ -1999,17 +1999,16 @@ function renderHome() {
   metricSel.value = 'kaikki';
   winSel.addEventListener('change', paintGraphs);
   metricSel.addEventListener('change', paintGraphs);
-  graphCard.append(ghead, graphBody, statsWrap);
-  root.append(graphCard);
-  paintGraphs();
-
-  /* 3) Laukauskartta omalla rivillä */
+  /* 3) Laukauskartta ennen joukkueen mittarivertailua */
   const shotRow = el('div', undefined, 'shot-row');
   shotRow.style.marginTop = '14px';
   const shotCard = shotMapCard('KalPa', {teamId: TEAM_ID});
   shotCard.className = (shotCard.className || '') + ' wide';
   shotRow.append(shotCard);
-  root.append(shotRow);
+
+  graphCard.append(ghead, graphBody, shotRow, statsWrap);
+  root.append(graphCard);
+  paintGraphs();
 
 }
 
