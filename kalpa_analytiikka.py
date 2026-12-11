@@ -3514,6 +3514,7 @@ def report(games, season, standing):
                        for key in ("etusivu", "pelaajat", "ottelut", "graafit", "vertailut", "asetukset"))
     return f"""<!doctype html>
 <html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>{title} | Analytiikka</title><style>{CSS}</style></head>
 <body><div class="shell">
 <header class="topbar">
