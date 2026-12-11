@@ -2933,16 +2933,30 @@ function rink(points, opts) {
       fill: 'rgba(77,160,225,.28)', stroke: lineRed, 'stroke-width': 1.6
     }));
 
-    /* Maalikehikko ja verkon kaareva takaosa päätyrajan takana. */
+    /* IIHF-maali: suuaukon leveys 1,83 m ja syvyys 1,12 m.
+       Maalitolpat ovat maaliviivalla; verkko kaartuu takana täyteen syvyyteen. */
     const dir = side === 0 ? -1 : 1;
-    const back = gl + dir * 1.0;
+    const back = gl + dir * 1.12;
+    const backHalf = .66;
+    const netPath = `M${X(gl)} ${Y(LH / 2 - postHalf)} L${X(back)} ${Y(LH / 2 - backHalf)} Q${X(back + dir * .28)} ${Y(LH / 2)} ${X(back)} ${Y(LH / 2 + backHalf)} L${X(gl)} ${Y(LH / 2 + postHalf)} Z`;
     svg.append(svgEl('path', {
-      d: `M${X(gl)} ${Y(LH / 2 - postHalf)} L${X(back)} ${Y(LH / 2 - .68)} A${.82 * S} ${.82 * S} 0 0 ${side === 0 ? 0 : 1} ${X(back)} ${Y(LH / 2 + .68)} L${X(gl)} ${Y(LH / 2 + postHalf)}`,
-      fill: 'rgba(211,38,45,.07)', stroke: lineRed, 'stroke-width': 1.6
+      d: netPath, fill: 'rgba(211,38,45,.12)', stroke: lineRed, 'stroke-width': 2.5,
+      'stroke-linejoin': 'round'
     }));
+    /* Verkon kevyt ruudukko tekee koko kehikosta luettavan pienessäkin kartassa. */
+    [-.42, 0, .42].forEach(offset => svg.append(svgEl('line', {
+      x1: X(gl + dir * .08), y1: Y(LH / 2 + offset),
+      x2: X(back), y2: Y(LH / 2 + offset * .78),
+      stroke: '#b85a5d', 'stroke-width': .65, opacity: '.75'
+    })));
+    svg.append(svgEl('path', {
+      d: `M${X(gl + dir * .56)} ${Y(LH / 2 - .82)} Q${X(back + dir * .12)} ${Y(LH / 2)} ${X(gl + dir * .56)} ${Y(LH / 2 + .82)}`,
+      fill: 'none', stroke: '#b85a5d', 'stroke-width': .65, opacity: '.75'
+    }));
+    /* Selvästi erottuvat punaiset maalitolpat, suuaukon sisäleveys 1,83 m. */
     [LH / 2 - postHalf, LH / 2 + postHalf].forEach(py =>
-      svg.append(svgEl('circle', {cx: X(gl), cy: Y(py), r: 2.6,
-        fill: lineRed, stroke: '#ffffff', 'stroke-width': .7})));
+      svg.append(svgEl('circle', {cx: X(gl), cy: Y(py), r: 3.8,
+        fill: lineRed, stroke: '#ffffff', 'stroke-width': 1.0})));
   });
 
   /* Maalivahdin rajoitusalueet maalin takana: 6,8 m maaliviivalla ja 8,6 m päädyssä. */
