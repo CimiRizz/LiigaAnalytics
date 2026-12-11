@@ -794,7 +794,7 @@ function gameResultColor(g) {
 
 function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColors = null, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
-                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null, highlightAdjacentDays = false, dates = [], avgOnTop = false, missingAsInterpolatedDot = false}) {
+                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null, highlightAdjacentDays = false, dates = [], avgOnTop = false, missingAsInterpolatedDot = true}) {
   const W = 640, H = height, L = 40, R = 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -972,6 +972,17 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
     if (onPick) bar.setAttribute('class', 'bar');
     svg.append(bar);
   });
+  /* Puuttuva Corsi-arvo merkitään mustalla pisteellä lähimpien tunnettujen arvojen puolivälissä. */
+  values.forEach((v, i) => {
+    if (v != null) return;
+    let before = i - 1, after = i + 1;
+    while (before >= 0 && values[before] == null) before--;
+    while (after < values.length && values[after] == null) after++;
+    if (before < 0 || after >= values.length) return;
+    const midpoint = (values[before] + values[after]) / 2;
+    svg.append(svgEl('circle', {cx: L + bw * i + bw * 0.5, cy: y(midpoint), r: 5.8,
+      fill: '#000000', stroke: '#ffffff', 'stroke-width': 1.8}));
+  });
   /* kumulatiivinen keskiarvo viivana */
   const cum = cumulativeAvg(values);
   const mean = cum.filter(c => c != null).slice(-1)[0];
@@ -1071,6 +1082,17 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
       svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color, stroke: color, 'stroke-width': 1.2}));
     });
   });
+  /* Puuttuvat sarja-arvot merkitään mustalla pisteellä lähimpien tunnettujen arvojen puolivälissä. */
+  series.forEach(sr => sr.values.forEach((v, i) => {
+    if (v != null) return;
+    let before = i - 1, after = i + 1;
+    while (before >= 0 && sr.values[before] == null) before--;
+    while (after < sr.values.length && sr.values[after] == null) after++;
+    if (before < 0 || after >= sr.values.length) return;
+    const midpoint = (sr.values[before] + sr.values[after]) / 2;
+    svg.append(svgEl('circle', {cx: x(i), cy: y(midpoint), r: 5.8, fill: '#000000',
+      stroke: '#ffffff', 'stroke-width': 1.8}));
+  }));
   /* oikean reunan asteikko: sama 0–100 % skaala peilattuna */
   if (mirror) {
     for (let i = 0; i <= 3; i++) {
