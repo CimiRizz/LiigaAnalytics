@@ -1384,11 +1384,32 @@ function shotMapCard(scopeLabel, opts) {
     const all = shotsOf(arr, {teamId: o.teamId, player: o.player});
     const period = periodSel.value;
     const periodShots = period === 'all' ? all : all.filter(p => Number(p.period) === Number(period));
-    const pts = periodShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
+    /* Koko kauden kartassa käännetään koordinaatit tarvittaessa niin, että KalPa
+       hyökkää aina samaan (oikeaan) päätyyn. Suunta päätellään ottelun/erän
+       kaikkien KalPa-laukausten mediaanista, ei yksittäisen pelaajan otoksesta. */
+    const directionByGamePeriod = new Map();
+    if (!oneGame) arr.forEach(g => {
+      const byPeriod = new Map();
+      (g.shots_xy || []).forEach(sh => {
+        if (String(sh.team) !== String(o.teamId == null ? g.teamId : o.teamId)) return;
+        const p = Number(sh.p), x = Number(sh.x);
+        if (!Number.isFinite(p) || !Number.isFinite(x)) return;
+        if (!byPeriod.has(p)) byPeriod.set(p, []);
+        byPeriod.get(p).push(x);
+      });
+      byPeriod.forEach((xs, p) => {
+        xs.sort((a, b) => a - b);
+        const medianX = xs[Math.floor(xs.length / 2)];
+        directionByGamePeriod.set(`${g.id}:${p}`, medianX < RINK.w / 2);
+      });
+    });
+    const normalizedShots = oneGame ? periodShots : periodShots.map(p =>
+      directionByGamePeriod.get(`${p.gameId}:${p.period}`) ? {...p, x: RINK.w - Number(p.x)} : p);
+    const pts = normalizedShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
     rinkBox.replaceChildren(rink(pts, {kinds, noHeat: !heatOn}));
     /* Päätysuunta päätellään ottelun laukauskoordinaateista:
        1. ja 3. erän KalPa-laukaukset ovat hyökkäyspäässä, 2. erässä päädyt vaihtuvat. */
-    let directionText = 'Päätysuunta vaihtelee ottelukohtaisesti. Valitse yksittäinen ottelu nähdäksesi eräkohtaiset päädyt.';
+    let directionText = 'Kauden laukaukset on käännetty samaan hyökkäyssuuntaan: KalPa hyökkää kartassa aina oikeaan päätyyn. Yksittäisen ottelun kartassa näkyvät alkuperäiset päädyt.';
     if (oneGame && arr[0]) {
       const g = arr[0];
       const referenceShots = (g.shots_xy || []).filter(p =>
@@ -3011,7 +3032,7 @@ function shotsOf(arr, opts) {
   arr.forEach(g => (g.shots_xy || []).forEach(s => {
     if (side && String(s.team) !== side) return;
     if (o.player != null && Number(s.s) !== Number(o.player) && Number(s.b) !== Number(o.player)) return;
-    out.push({x: s.x, y: s.y, goal: s.e === 'GOAL', saved: s.e === 'GOALIE_BLOCKED' || s.e === 'PLAYER_BLOCKED',
+    out.push({x: s.x, y: s.y, gameId: g.id, goal: s.e === 'GOAL', saved: s.e === 'GOALIE_BLOCKED' || s.e === 'PLAYER_BLOCKED',
       blocked: s.e === 'PLAYER_BLOCKED', missed: s.e === 'MISSED', period: s.p, time: s.t, xg: s.x_g,
       shooter: s.s, blocker: s.b, sit: s.sit || s.type || ''});
   }));
