@@ -2578,7 +2578,7 @@ function renderCompare() {
   const listPanel = el('div');
   listPanel.style.cssText = 'display:flex;flex-direction:column;width:100%;height:172px;min-width:0;min-height:0;box-sizing:border-box;border:0;border-radius:0;overflow:hidden;background:transparent';
   const available = el('div');
-  available.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:40px;align-content:start;gap:4px;width:100%;flex:1;min-height:0;overflow-y:auto;padding:4px;box-sizing:border-box';
+  available.style.cssText = 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:40px;align-content:start;gap:4px;width:100%;flex:1;min-height:0;overflow-y:auto;padding:4px;box-sizing:border-box';
   listPanel.append(available);
   pickerRow.append(roleRow, listPanel);
   const faces = el('div', undefined, 'faces');
@@ -2701,6 +2701,7 @@ function renderCompare() {
   roleRow.insertBefore(ctrlRow, roleRow.children[1]);
   /* rivi 1: pelaajien tunnusluvut taulukkona, ennen kuvia */
   const tableBox = el('div');
+  tableBox.style.cssText = 'margin-left:calc((100% - 12px) * 0.4 + 12px);width:calc((100% - 12px) * 0.6);min-width:0;box-sizing:border-box';
   card.append(tableBox);
   /* rivi 2: palkkikuva vasemmalla, tutkakuva oikealla */
   const duo = el('div', undefined, 'cmp-duo');
