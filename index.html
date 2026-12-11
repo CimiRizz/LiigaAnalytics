@@ -1054,10 +1054,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
         stroke: '#101820', 'stroke-width': 1.5}));
       previous = {i, v};
     });
-    svg.append(svgEl('text', {x: L + w, y: T + 12 + si * 15, 'text-anchor': 'end',
-      fill: avgColor,
-      style: 'font-size:11.5px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'},
-      `ka. ${sr.name} ${nf(mean, 1)}`));
+    /* Keskiarvon numeroarvoa ei näytetä kuvaajassa; keskiarvokäyrä säilyy. */
   });
   series.forEach((s, si) => {
     const color = s.color || SERIES[si % SERIES.length];
