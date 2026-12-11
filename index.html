@@ -2645,7 +2645,7 @@ function renderCompare() {
       fig.append(remove);
       faces.append(fig);
     });
-    if (!selectedPlayerKeys.size) faces.append(el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'));
+    if (!selectedPlayerKeys.size) { const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'); emptyNote.style.marginTop = '1cm'; faces.append(emptyNote); }
   };
   const addPlayer = key => {
     if (selectedPlayerKeys.has(key) || selectedPlayerKeys.size >= 6) return;
