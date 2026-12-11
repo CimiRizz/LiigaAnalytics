@@ -1932,7 +1932,7 @@ function renderHome() {
     ['Laukausprosentti', shots ? nf(100 * goals / shots, 1) + ' %' : '—'],
     ['Kiekonhallinta', pct(avg(games.map(g => g.possession)))],
     ['Joukkueen m/min', nf(teamRate(games))],
-    ['Aloitusvoitto-%', pct(avg(games.map(g => g.faceoffPct)))],
+    ['Aloitusvoitto-%', pct(avg(games.map(g => g.faceoffWins == null ? null : g.faceoffPct)))],
     ['Ylivoima', ppPct == null ? '—' : nf(ppPct, 1) + ' %', rankOf('pp_pct', ppPct, true)],
     ['Maaliero', signed(goals - against)],
   ]));
@@ -2029,9 +2029,9 @@ function renderHome() {
                            {name: 'Päästetyt maalit', color: '#8b1e2d'},
                            {name: 'Päästetyt (kum. ka.)', color: '#ff3030', dashed: true}], null, true)})]);
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
-      lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels: gameNumbers, dates, highlightAdjacentDays: true, color: '#55b9ff', height: 210,
+      lineChart({values: arr.map(g => g.faceoffWins == null ? null : g.faceoffPct), min: 0, max: 100, labels: gameNumbers, dates, highlightAdjacentDays: true, color: '#55b9ff', height: 210,
         yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}),
-      {value: `ka. ${pct(avg(arr.map(g => g.faceoffPct)))}`, 
+      {value: `ka. ${pct(avg(arr.map(g => g.faceoffWins == null ? null : g.faceoffPct)))}`, 
        legend: legendLine([{name: 'Aloitusvoitot', color: '#55b9ff'},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true}], null, true)})]);
     cards.push(['pp', chartCard('Ylivoima ja alivoima (kpl / ottelu)',
@@ -2271,7 +2271,7 @@ function matchDetail(g) {
     ['YV-maalit', `${g.ppGoals ?? '—'}/${g.pp ?? '—'}`],
     ['AV-maalit', `${g.shGoals ?? '—'}/${g.sh ?? '—'}`],
     ['Rangaistukset', g.penaltyMinutes == null ? '—' : g.penaltyMinutes + ' min'],
-    ['Aloitus-%', pct(g.faceoffPct)],
+    ['Aloitus-%', pct(g.faceoffWins == null ? null : g.faceoffPct)],
     ['Joukkueen m/min', nf(teamRate([g]))],
   ]), g.goalie ? statBox('Maalivahti', [
     ['Maalivahti', g.goalie.name || '—'],
