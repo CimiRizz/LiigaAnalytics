@@ -778,29 +778,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
       'stroke-dasharray': '2 3', opacity: '.9'}));
     svg.append(svgEl('text', {x: L + 4, y: y0 - 5, fill: '#f2f2f2', style: 'font-size:10px;font-weight:700'}, '0'));
   }
-  let path = '', started = false;
-  values.forEach((v, i) => {
-    if (v == null) return;
-    path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
-    started = true;
-    if (dots) svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color}));
-  });
-  if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
-  /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
-  if (highlightAdjacentDays) {
-    for (let i = 1; i < values.length; i++) {
-      if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
-      const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
-      const curr = Date.parse(dates[i] + 'T00:00:00Z');
-      if (Number.isFinite(prev) && Number.isFinite(curr) && curr - prev === 86400000) {
-        svg.append(svgEl('line', {x1: x(i - 1), y1: y(values[i - 1]), x2: x(i), y2: y(values[i]),
-          stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round',
-          opacity: '.95', 'vector-effect': 'non-scaling-stroke'}));
-      }
-    }
-  }
-  /* Piirrä kumulatiivinen keskiarvo vasta varsinaisen käyrän jälkeen,
-     jotta katkoviiva ja sen tunniste erottuvat varmasti myös päällekkäisissä kohdissa. */
+  /* Keskiarvo piirretään ensin taustalle, jotta ottelukohtainen käyrä ja pisteet jäävät etualalle. */
   const cum = cumulativeAvg(values);
   const mean = cum.length ? cum[cum.length - 1] : null;
   if (avgLine && mean != null) {
@@ -822,6 +800,32 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     });
     svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffcf40',
       style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
+  }
+  let path = '', started = false;
+  values.forEach((v, i) => {
+    if (v == null) return;
+    path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
+    started = true;
+  });
+  if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
+  /* Ottelukohtaiset tulospisteet aina päällimmäiseksi. */
+  if (dots) values.forEach((v, i) => {
+    if (v == null) return;
+    svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 5.2, fill: dotColors?.[i] || color,
+      stroke: '#101820', 'stroke-width': 1.8}));
+  });
+  /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
+  if (highlightAdjacentDays) {
+    for (let i = 1; i < values.length; i++) {
+      if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
+      const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
+      const curr = Date.parse(dates[i] + 'T00:00:00Z');
+      if (Number.isFinite(prev) && Number.isFinite(curr) && curr - prev === 86400000) {
+        svg.append(svgEl('line', {x1: x(i - 1), y1: y(values[i - 1]), x2: x(i), y2: y(values[i]),
+          stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round',
+          opacity: '.95', 'vector-effect': 'non-scaling-stroke'}));
+      }
+    }
   }
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
     {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
