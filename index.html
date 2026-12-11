@@ -281,9 +281,9 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .chart .axis{stroke:#3a3a3a;stroke-width:1}
 .chart .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .radar-chart{width:100%!important;max-width:100%!important;margin:8px auto 12px;display:block}
-.legend-line{display:flex;flex-direction:column;gap:0;font-size:12px;color:var(--muted);margin-top:6px}
-.legend-line.single-row{flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;width:100%;gap:14px;white-space:nowrap}
-.legend-line-row{display:flex;gap:14px;flex-wrap:wrap;line-height:1.2}
+.legend-line{display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;gap:0;font-size:12px;color:var(--muted);margin-top:6px;text-align:center}
+.legend-line.single-row{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;gap:14px;white-space:normal}
+.legend-line-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;line-height:1.2;width:100%}
 .legend-line span:before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
 .legend-line span.dashed:before{height:0;border-top:2px dashed var(--c);border-radius:0;background:none}
 .legend-line span.marker:before{width:8px;height:8px;border-radius:50%;background:var(--c);vertical-align:middle}
