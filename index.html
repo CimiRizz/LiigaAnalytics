@@ -1384,42 +1384,11 @@ function shotMapCard(scopeLabel, opts) {
     const all = shotsOf(arr, {teamId: o.teamId, player: o.player});
     const period = periodSel.value;
     const periodShots = period === 'all' ? all : all.filter(p => Number(p.period) === Number(period));
-    /* Koko kauden kartassa käännetään koordinaatit tarvittaessa niin, että KalPa
-       hyökkää aina samaan (oikeaan) päätyyn. Suunta päätellään ottelun/erän
-       kaikkien KalPa-laukausten mediaanista, ei yksittäisen pelaajan otoksesta. */
-    const directionByGamePeriod = new Map();
-    if (!oneGame) arr.forEach(g => {
-      const byPeriod = new Map();
-      (g.shots_xy || []).forEach(sh => {
-        if (String(sh.team) !== String(o.teamId == null ? g.teamId : o.teamId)) return;
-        const p = Number(sh.p), x = Number(sh.x);
-        if (!Number.isFinite(p) || !Number.isFinite(x)) return;
-        if (!byPeriod.has(p)) byPeriod.set(p, []);
-        byPeriod.get(p).push(x);
-      });
-      byPeriod.forEach((xs, p) => {
-        xs.sort((a, b) => a - b);
-        const medianX = xs[Math.floor(xs.length / 2)];
-        directionByGamePeriod.set(`${g.id}:${p}`, medianX < RINK.w / 2);
-      });
-    });
-    const normalizedShots = oneGame ? periodShots : periodShots.map(p =>
-      directionByGamePeriod.get(`${p.gameId}:${p.period}`) ? {...p, x: RINK.w - Number(p.x)} : p);
+    /* Kaikki ottelu- ja kausikartat normalisoidaan samaan suuntaan. */
+    const normalizedShots = normalizeShotsToRight(arr, periodShots, o.teamId == null ? (arr[0] && arr[0].teamId) : o.teamId);
     const pts = normalizedShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
-    const attackEnds = {};
-    if (oneGame && arr[0]) {
-      [1, 2, 3, 4].forEach(periodNo => {
-        const xs = (arr[0].shots_xy || []).filter(p =>
-          String(p.team) === String(o.teamId == null ? arr[0].teamId : o.teamId) &&
-          Number(p.p) === periodNo && Number.isFinite(Number(p.x))
-        ).map(p => Number(p.x)).sort((a, b) => a - b);
-        if (xs.length) attackEnds[periodNo] = xs[Math.floor(xs.length / 2)] >= RINK.w / 2 ? 'right' : 'left';
-      });
-    }
-    rinkBox.replaceChildren(rink(pts, {kinds, noHeat: !heatOn, attackEnds}));
-    let directionText = oneGame
-      ? 'Kaukalon yläreunan merkinnät näyttävät, missä päädyssä KalPa hyökkää kullakin erällä.'
-      : 'Yksittäisen ottelun valinnalla kaukaloon merkitään eräkohtaisesti KalPan hyökkäyspää.';
+    rinkBox.replaceChildren(rink(pts, {kinds, noHeat: !heatOn}));
+    let directionText = 'Kaikissa kartoissa KalPa hyökkää oikealle samaan päätyyn; erä- ja ottelukohtaiset laukaukset on käännetty tätä vastaavasti.';
     let directionNote = card.querySelector('.rink-direction-note');
     if (!directionNote) {
       directionNote = el('p', undefined, 'note rink-direction-note');
@@ -2225,14 +2194,14 @@ function matchDetail(g) {
 
   const rinkBox = el('div');
   rinkBox.append(chartCard('Laukauskartta – KalPa (kaukalokartat)',
-    (() => { const w = el('div', undefined, 'rink-wrap'); w.append(rink(shotsOf([g], {teamId: g.teamId || TEAM_ID}))); return w; })(),
+    (() => { const w = el('div', undefined, 'rink-wrap'); w.append(rink(normalizeShotsToRight([g], shotsOf([g], {teamId: g.teamId || TEAM_ID}), g.teamId || TEAM_ID))); return w; })(),
     {legend: shotLegend()}));
   rinkBox.append(chartCard('Laukauskartta – vastustaja',
     (() => {
       const w = el('div', undefined, 'rink-wrap');
       const ours = shotsOf([g], {teamId: g.teamId || TEAM_ID});
       const all = shotsOf([g], {});
-      w.append(rink(all.filter(p => !ours.some(q => q.x === p.x && q.y === p.y && q.time === p.time))));
+      w.append(rink(normalizeShotsToRight([g], all.filter(p => !ours.some(q => q.x === p.x && q.y === p.y && q.time === p.time)), g.teamId || TEAM_ID)));
       return w;
     })(),
     {legend: shotLegend()}));
@@ -2292,7 +2261,7 @@ function matchAnalysisCard() {
         const pts = shotsOf([g], {teamId: g.teamId || TEAM_ID});
         shotBox.append(chartCard('Laukauskartta', (() => {
           const wrap = el('div', undefined, 'rink-wrap');
-          wrap.append(rink(pts));
+          wrap.append(rink(normalizeShotsToRight([g], pts, g.teamId || TEAM_ID)));
           return wrap;
         })(), {legend: shotLegend()}));
         pane.append(shotBox);
@@ -2308,7 +2277,7 @@ function matchAnalysisCard() {
         const all = shotsOf([g], {});
         const opponentShots = all.filter(p => !ours.some(q =>
           q.x === p.x && q.y === p.y && q.time === p.time));
-        rinkWrap.append(rink(opponentShots));
+        rinkWrap.append(rink(normalizeShotsToRight([g], opponentShots, g.teamId || TEAM_ID)));
         pane.append(chartCard('Vastustajan laukaukset ja maalit', rinkWrap,
           {legend: shotLegend()}));
         return pane;
@@ -2995,20 +2964,12 @@ function rink(points, opts) {
         fill: `hsla(${hue},95%,52%,${(0.12 + 0.55 * t).toFixed(3)})`, filter: 'url(#heat)'}));
     });
   }
-  /* Yksittäisen ottelun päätymerkinnät: näyttävät eräkohtaisesti,
-     kummassa päässä KalPa hyökkää. */
-  const attackEnds = opts && opts.attackEnds;
-  if (attackEnds && Object.keys(attackEnds).length) {
-    [['left', 2], ['right', W - 2]].forEach(([end, x]) => {
-      const periods = Object.keys(attackEnds).filter(p => attackEnds[p] === end).map(p => p + '. erä');
-      if (!periods.length) return;
-      const label = svgEl('text', {x, y: MY + 10, 'text-anchor': end === 'left' ? 'start' : 'end',
-        'font-size': 10, 'font-weight': 700, fill: '#111827',
-        stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke'});
-      label.textContent = 'KALPA HYÖKKÄÄ · ' + periods.join(', ');
-      svg.append(label);
-    });
-  }
+  /* Kaikkien karttojen yhteinen hyökkäyssuunta. */
+  const attackLabel = svgEl('text', {x: W - 3, y: MY + 10, 'text-anchor': 'end',
+    'font-size': 10, 'font-weight': 700, fill: '#111827',
+    stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke'});
+  attackLabel.textContent = 'KALPA HYÖKKÄÄ →';
+  svg.append(attackLabel);
   /* pisteet: maali = kultainen, torjuttu = vihreä reunus,
      blokattu = sininen reunus, ohilaukaus = valkoinen reunus.
      YV-laukaukset merkitään keltaisella korostusrenkaalla. */
@@ -3046,5 +3007,27 @@ function shotsOf(arr, opts) {
       shooter: s.s, blocker: s.b, sit: s.sit || s.type || ''});
   }));
   return out;
+}
+
+/* Kääntää jokaisen ottelun laukaukset samaan suuntaan: KalPa hyökkää aina oikealle.
+   Sama ottelun/erän suuntatieto koskee myös vastustajan laukauksia, jotta kartat vastaavat toisiaan. */
+function normalizeShotsToRight(arr, points, teamId) {
+  const flipByGamePeriod = new Map();
+  arr.forEach(g => {
+    const byPeriod = new Map();
+    (g.shots_xy || []).forEach(sh => {
+      if (String(sh.team) !== String(teamId == null ? g.teamId : teamId)) return;
+      const p = Number(sh.p), x = Number(sh.x);
+      if (!Number.isFinite(p) || !Number.isFinite(x)) return;
+      if (!byPeriod.has(p)) byPeriod.set(p, []);
+      byPeriod.get(p).push(x);
+    });
+    byPeriod.forEach((xs, p) => {
+      xs.sort((a, b) => a - b);
+      flipByGamePeriod.set(`${g.id}:${p}`, xs[Math.floor(xs.length / 2)] < RINK.w / 2);
+    });
+  });
+  return points.map(p => flipByGamePeriod.get(`${p.gameId}:${p.period}`)
+    ? {...p, x: RINK.w - Number(p.x)} : p);
 }
 </script></body></html>
