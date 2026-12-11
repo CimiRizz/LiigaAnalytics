@@ -2647,7 +2647,7 @@ function renderCompare() {
     faces.replaceChildren();
     playerList.filter(p => selectedPlayerKeys.has(p.key)).forEach(p => {
       const fig = el('figure', undefined, 'face');
-      fig.style.cssText = 'margin:0;display:flex;flex:0 0 86px;flex-direction:column;align-items:center;gap:3px;width:86px;min-width:0;overflow:hidden';
+      fig.style.cssText = 'margin:0;display:flex;flex:0 0 126px;flex-direction:column;align-items:center;gap:5px;width:126px;min-width:0;overflow:hidden';
       fig.draggable = true;
       fig.addEventListener('dragstart', e => {
         draggingPlayerKey = p.key;
@@ -2656,8 +2656,10 @@ function renderCompare() {
         e.dataTransfer.effectAllowed = 'move';
       });
       fig.addEventListener('dragend', () => { draggingPlayerKey = null; });
-      if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; img.style.cssText = 'width:min(100%,58px);height:auto;aspect-ratio:1;object-fit:cover;object-position:top center;border-radius:50%'; fig.append(img); }
+      if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; img.style.cssText = 'width:min(100%,104px);height:auto;aspect-ratio:1;object-fit:cover;object-position:top center;border-radius:50%'; fig.append(img); }
       fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
+      fig.querySelector('figcaption').style.cssText = 'font-size:13px;font-weight:800';
+      fig.querySelector('.face-name').style.cssText = 'font-size:12px;text-align:center;line-height:1.25;white-space:normal';
       faces.append(fig);
     });
     if (!selectedPlayerKeys.size) { const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'); faces.append(emptyNote); }
@@ -2704,10 +2706,10 @@ function renderCompare() {
     draggingPlayerKey = null;
   });
 
+  const compareMetrics = [['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
+   ['shots', 'Laukaukset'], ['passPct', 'Syöttö-%'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika'], ['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']];
   const metricSel = el('select');
-  [['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
-   ['shots', 'Laukaukset'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika'], ['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']]
-    .forEach(([k, t]) => { const o = el('option', t); o.value = k; metricSel.append(o); });
+  compareMetrics.forEach(([k, t]) => { const o = el('option', t); o.value = k; metricSel.append(o); });
   /* aikaväli: koko kausi tai viimeiset 10 / 5 ottelua */
   const winSel = el('select');
   winSel.id = 'cmpWindow';
@@ -2899,17 +2901,19 @@ function renderCompare() {
 
     const allM = stats(games);
     const col = key => [...allM.values()].map(x => x[key]);
-    tableBox.replaceChildren(table(['Pelaaja', 'Ottelut', '+/−', 'm/min', 'M', 'S', 'L', 'Syöttö-%', 'Corsi-%'],
+    const baseMetricKeys = ['pm', 'rate', 'goals', 'assists', 'shots', 'passPct', 'corsiPct'];
+    const extraMetricKeys = compareMetrics.map(([k]) => k).filter(k => !baseMetricKeys.includes(k));
+    const metricLabel = Object.fromEntries(compareMetrics);
+    const metricValue = (v, key) => key === 'pm' ? signed(v[key])
+      : ['passPct', 'corsiPct', 'savePct'].includes(key) ? pct(v[key])
+      : key === 'ice' ? iceTotal(v[key])
+      : key === 'rate' ? nf(v[key])
+      : (v[key] == null ? '—' : nf(v[key], 0));
+    const tableKeys = [...baseMetricKeys, ...extraMetricKeys];
+    tableBox.replaceChildren(table(['Pelaaja', 'Ottelut', ...tableKeys.map(k => metricLabel[k])],
       chosen.map(p => {
         const v = m.get(p.key) || {};
-        return [p.name, v.games || 0,
-          rankedNode(signed(v.pm || 0), col('pm'), v.pm || 0),
-          rankedNode(nf(v.rate), col('rate'), v.rate),
-          rankedNode(v.goals || 0, col('goals'), v.goals || 0),
-          rankedNode(v.assists || 0, col('assists'), v.assists || 0),
-          rankedNode(v.shots || 0, col('shots'), v.shots || 0),
-          rankedNode(pct(v.passPct), col('passPct'), v.passPct),
-          rankedNode(pct(v.corsiPct), col('corsiPct'), v.corsiPct)];
+        return [p.name, v.games || 0, ...tableKeys.map(k => rankedNode(metricValue(v, k), col(k), v[k]))];
       })));
 
     const rinkCount = Math.min(chosen.length, 6);
