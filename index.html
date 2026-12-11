@@ -2606,7 +2606,8 @@ function renderCompare() {
       jersey.style.cssText = 'font-weight:800;color:#e5c34b;text-align:center;font-variant-numeric:tabular-nums';
       const identity = el('div');
       identity.style.cssText = 'display:flex;min-width:0;flex:1;overflow:hidden';
-      const playerName = el('strong', p.name);
+      const playerName = el('strong', String(p.name || '').trim().split(/\\s+/)[0] || p.name);
+      playerName.title = p.name;
       playerName.style.cssText = 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px';
       identity.append(playerName);
       row.append(jersey, identity);
