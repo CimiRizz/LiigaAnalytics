@@ -2087,9 +2087,13 @@ function renderHome() {
                            {name: '1 p', color: '#8b1e2d', marker: true},
                            {name: '0 p', color: '#ff3030', marker: true}], 3)})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
-      lineChart({values: arr.map(g => g.possession), min: 35, max: 65,
+      lineChart({values: arr.map(g => {
+          const v = g.possession;
+          return v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
+        }), min: 35, max: 65,
         labels: gameNumbers, dates, highlightAdjacentDays: true,
         color: COLD, height: 280, dotColors: arr.map(gameResultColor),
+        missingAsInterpolatedDot: true,
         avgLine: true, avgLabel: 'ka. ', avgColor: '#ffcf40', avgFmt: v => pct(v), avgOnTop: true,
         yFmt: v => nf(v, 0), yTicks: [40, 50, 60]}),
       {value: `ka. ${pct(avg(arr.map(g => g.possession)))}`, 
