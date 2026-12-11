@@ -1014,7 +1014,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false, showMissingDots = true}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false, showMissingDots = true, zeroLine = false}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -1030,6 +1030,11 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     svg.append(svgEl('text', {x: L - 6, y: yy + 4, 'text-anchor': 'end'}, nf(val, 0)));
   });
   svg.append(svgEl('line', {x1: L, y1: T, x2: L, y2: T + h, class: 'axis'}));
+  /* Plus/miinus-graafin nollataso korostetaan valkoisella viivalla. */
+  if (zeroLine && min <= 0 && max >= 0) {
+    const y0 = y(0);
+    svg.append(svgEl('line', {x1: L, y1: y0, x2: L + w, y2: y0, stroke: '#ffffff', 'stroke-width': 2.2, opacity: 1, 'vector-effect': 'non-scaling-stroke'}));
+  }
   /* Peräkkäisten kalenteripäivien otteluvälit piirretään taustalle. */
   if (highlightAdjacentDays) {
     for (let i = 1; i < labels.length; i++) {
@@ -2870,7 +2875,7 @@ function renderCompare() {
           labels: scope.map((g, i) => String(i + 1)), dates: scope.map(g => g.iso),
           highlightAdjacentDays: true, min: lo, max: hi,
           dotColors: scope.map(gameResultColor), series: perGameSeries, height: 270,
-          showMissingDots: false
+          showMissingDots: false, zeroLine: metric === 'pm'
         }),
         {value: perGameSeries.map(sr => {
           const vals = sr.values.filter(v => v != null);
