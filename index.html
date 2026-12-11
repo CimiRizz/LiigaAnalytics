@@ -2008,11 +2008,11 @@ function renderHome() {
       lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels: gameNumbers, color: GOLD, height: 210,
         dotColors: arr.map(gameResultColor),
         avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0), avgFmt: v => nf(v, 1)}),
-      {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} p · ${arr.filter(g => g.won).length}–${arr.filter(g => !g.won).length}`,
-       legend: legendLine([{name: '3 = RT-voitto', color: GOLD},
-                           {name: '2 = JA/VL-voitto', color: GOLD},
-                           {name: '1 = JA/VL-tappio', color: BAD},
-                           {name: '0 = RT-tappio', color: BAD}], null, true)})]);
+      {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} pistettä · ${arr.filter(g => g.won).length} voittoa · ${arr.filter(g => !g.won).length} tappiota`,
+       legend: legendLine([{name: '3 = RT-voitto', color: '#39ff14', marker: true},
+                           {name: '2 = JA/VL-voitto', color: '#137a3a', marker: true},
+                           {name: '1 = JA/VL-tappio', color: '#8b1e2d', marker: true},
+                           {name: '0 = RT-tappio', color: '#ff3030', marker: true}], null, true)})]);
     return cards;
   };
 
