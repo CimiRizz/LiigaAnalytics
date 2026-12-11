@@ -1281,7 +1281,7 @@ function shotLegend(onChange) {
     b.onclick = () => {
       if (active.has(key)) active.delete(key); else active.add(key);
       b.setAttribute('aria-pressed', active.has(key) ? 'true' : 'false');
-      if (onChange) onChange({kinds: [...active], sits: [...activeSits], heatOn: heat.on});
+      if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code), heatOn: heat.on});
     };
     box.append(b);
   });
@@ -1301,7 +1301,7 @@ function shotLegend(onChange) {
     b.onclick = () => {
       if (activeSits.has(key)) activeSits.delete(key); else activeSits.add(key);
       b.setAttribute('aria-pressed', activeSits.has(key) ? 'true' : 'false');
-      if (onChange) onChange({kinds: [...active], sits: [...activeSits], heatOn: heat.on});
+      if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code), heatOn: heat.on});
     };
     box.append(b);
   });
@@ -1316,7 +1316,7 @@ function shotLegend(onChange) {
   heat.onclick = () => {
     heat.on = !heat.on;
     heat.setAttribute('aria-pressed', heat.on ? 'true' : 'false');
-    if (onChange) onChange({kinds: [...active], sits: [...activeSits], heatOn: heat.on});
+    if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code), heatOn: heat.on});
   };
   heat.on = true;
   box.append(heat);
