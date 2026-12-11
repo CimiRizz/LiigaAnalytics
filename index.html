@@ -1967,7 +1967,7 @@ function renderHome() {
         yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}),
       {value: `ka. ${pct(avg(arr.map(g => g.faceoffPct)))}`, 
        legend: legendLine([{name: 'Aloitusvoitot', color: '#55b9ff'},
-                           {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true}])})]);
+                           {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true}], null, true)})]);
     cards.push(['pp', chartCard('Ylivoima ja alivoima (kpl / ottelu)',
       multiLineChart({labels: gameNumbers, min: 0, max: Math.max(3, ...arr.map(g => Math.max(g.pp || 0, g.sh || 0))),
         dotColors: arr.map(gameResultColor), series: [{name: 'YV', values: arr.map(g => g.pp), color: GOLD, avg: true},
@@ -1976,18 +1976,18 @@ function renderHome() {
        legend: legendLine([{name: 'Ylivoima', color: GOLD},
                            {name: 'Ylivoima (kum. ka.)', color: GOLD, dashed: true},
                            {name: 'Alivoima', color: COLD},
-                           {name: 'Alivoima (kum. ka.)', color: COLD, dashed: true}])})]);
+                           {name: 'Alivoima (kum. ka.)', color: COLD, dashed: true}], null, true)})]);
     cards.push(['corsi', chartCard('CF% ja 5v5 CF%',
       multiLineChart({labels: gameNumbers, min: 25, max: 75, dotColors: arr.map(gameResultColor),
         series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
                  {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#ff9f43', avg: true}], height: 210}),
-      {legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}])})]);
+      {legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}], null, true)})]);
     cards.push(['corsiDiff', chartCard('Corsi +/− (kpl, omat − vastustajan yritykset)',
       corsiBars({values: arr.map(g => g.corsiDiff), labels: gameNumbers, height: 210,
         onPick: i => goTo('ottelut', {game: arr[i].id}), dotColors: arr.map(gameResultColor)}),
       {value: `ka. ${signed(avg(arr.map(g => g.corsiDiff)), 1)}`, 
        legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
-                           {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])})]);
+                           {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}], null, true)})]);
     cards.push(['form', chartCard('Ottelupisteet',
       lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels: gameNumbers, color: GOLD, height: 210,
         dotColors: arr.map(gameResultColor),
@@ -1996,7 +1996,7 @@ function renderHome() {
        legend: legendLine([{name: '3 = RT-voitto', color: GOLD},
                            {name: '2 = JA/VL-voitto', color: GOLD},
                            {name: '1 = JA/VL-tappio', color: BAD},
-                           {name: '0 = RT-tappio', color: BAD}])})]);
+                           {name: '0 = RT-tappio', color: BAD}], null, true)})]);
     return cards;
   };
 
