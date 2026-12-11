@@ -1045,6 +1045,13 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
       if (!prev || !curr) continue;
       const a = Date.parse(prev + 'T00:00:00Z'), b = Date.parse(curr + 'T00:00:00Z');
       if (!Number.isFinite(a) || !Number.isFinite(b) || b - a !== 86400000) continue;
+      /* Kapea kullanvärinen taustapalkki merkitsee B2B-välin koko kuvaajan korkeudelta. */
+      const midX = (x(i - 1) + x(i)) / 2;
+      svg.append(svgEl('rect', {x: midX - 6, y: T, width: 12, height: h,
+        fill: '#ffcf40', opacity: '.16', rx: 3}));
+      svg.append(svgEl('line', {x1: midX, y1: T, x2: midX, y2: T + h,
+        stroke: '#ffcf40', 'stroke-width': 1.5, 'stroke-dasharray': '4 4',
+        opacity: '.9', 'vector-effect': 'non-scaling-stroke'}));
       series.forEach(sr => {
         const v1 = sr.values[i - 1], v2 = sr.values[i];
         if (v1 == null || v2 == null) return;
