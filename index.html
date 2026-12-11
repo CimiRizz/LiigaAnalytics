@@ -1475,6 +1475,30 @@ function aggregateFor(arr) {
 
 const playerList = aggregateFor(games).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
 
+// Maalivahdit tulevat ottelun maalivahtiyhteenvedosta, eivät kenttäpelaajien listasta.
+const goalieMap = new Map();
+games.forEach(g => {
+  const goalie = g.goalie;
+  if (!goalie || !goalie.name) return;
+  const key = 'goalie:' + goalie.name.trim().toLowerCase();
+  if (!goalieMap.has(key)) goalieMap.set(key, {
+    key, id: key, jersey: 'MV', name: goalie.name, position: 'G', is_goalie: true,
+    games: [], saves: 0, conceded: 0, minutes: 0, photo: null
+  });
+  const p = goalieMap.get(key);
+  p.games.push(g);
+  p.saves += Number(goalie.saves) || 0;
+  p.conceded += Number(goalie.conceded) || 0;
+  p.minutes += Number(goalie.minutes) || 0;
+});
+goalieMap.forEach(p => {
+  p.shotsAgainst = p.saves + p.conceded;
+  p.savePct = p.shotsAgainst ? 100 * p.saves / p.shotsAgainst : null;
+  p.gamesPlayed = p.games.length;
+  playerList.push(p);
+});
+playerList.sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+
 /* Joukkueen keskiarvo tutkaprofiilia varten: keskiarvot pelaajakohtaisista luvuista
    (%-luvut pelaajakeskiarvoina, pisteet per ottelu ja m/min samoin). */
 const TEAM_AVG = (() => {
@@ -2595,7 +2619,7 @@ function renderCompare() {
 
   const metricSel = el('select');
   [['points', 'Pisteet'], ['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
-   ['shots', 'Laukaukset'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika']]
+   ['shots', 'Laukaukset'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika'], ['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']]
     .forEach(([k, t]) => { const o = el('option', t); o.value = k; metricSel.append(o); });
   /* aikaväli: koko kausi tai viimeiset 10 / 5 ottelua */
   const winSel = el('select');
@@ -2647,8 +2671,21 @@ function renderCompare() {
     const map = new Map();
     /* kaikilla pelaajilla nollarivi, jotta aikaväli jolla ei pelannut näkyy nollana */
     playerList.forEach(p => map.set(p.key, {n: 0, games: 0, points: 0, pm: 0, goals: 0, assists: 0, shots: 0,
-      ice: 0, distance: 0, rate: null, passPct: null, corsiPct: null, _p: 0, _c: 0}));
-    arr.forEach(g => (g.players || []).forEach(pl => {
+      ice: 0, distance: 0, rate: null, passPct: null, corsiPct: null, saves: 0, conceded: 0, minutes: 0, savePct: null, _p: 0, _c: 0}));
+    arr.forEach(g => {
+      const goalie = g.goalie;
+      if (goalie && goalie.name) {
+        const goalieKey = 'goalie:' + goalie.name.trim().toLowerCase();
+        if (map.has(goalieKey)) {
+          const cur = map.get(goalieKey);
+          cur.games += 1;
+          cur.n += 1;
+          cur.saves += Number(goalie.saves) || 0;
+          cur.conceded += Number(goalie.conceded) || 0;
+          cur.minutes += Number(goalie.minutes) || 0;
+        }
+      }
+      (g.players || []).forEach(pl => {
       if (!map.has(pl.key)) return;
       const cur = map.get(pl.key);
       cur.games += 1;
@@ -2664,12 +2701,14 @@ function renderCompare() {
       if (pl.corsiPct != null) { cur._c += pl.corsiPct; cur.corsiPct = cur._c; }
       if (pl.corsiEvPct != null) { cur._e = (cur._e || 0) + pl.corsiEvPct; cur.corsiEvPct = cur._e; }
       map.set(pl.key, cur);
-    }));
+      });
+    });
     map.forEach((v, key) => {
       /* ottelumäärä on aina luku, ei ottelulista */
       v.key = key;
       v.games = v.n || 0;
       v.rate = v.ice ? 60 * v.distance / v.ice : null;
+      v.savePct = (v.saves + v.conceded) ? 100 * v.saves / (v.saves + v.conceded) : null;
       v.passPct = v.passPct == null ? null : v.passPct / v.games;
       v.corsiPct = v.corsiPct == null ? null : v.corsiPct / v.games;
       v.corsiEvPct = v.corsiEvPct == null ? null : v.corsiEvPct / v.games;
