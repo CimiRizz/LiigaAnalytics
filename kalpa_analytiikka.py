@@ -501,6 +501,7 @@ def payload(games, season, standing):
                            if team.get("faceoffs_total") else None),
             "teamId": g.get("team_id"),
             "goalie": g["goalie"] or None,
+            "goalies": g.get("goalies") or ([g["goalie"]] if g.get("goalie") else []),
             "shots_xy": [{"x": e["x"], "y": e["y"], "team": e["team"], "s": e["shooter"], "b": e["blocker"],
                           "e": e["event"], "sit": e["type"], "p": e["period"], "t": e["time"], "x_g": e["xg"],
                           "on": e.get("on_ice") or []}
