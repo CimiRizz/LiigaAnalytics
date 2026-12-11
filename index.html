@@ -2416,7 +2416,7 @@ function matchDetail(g) {
 
 /* otteluanalyysi-kortti (siirretty etusivulta ottelut-välilehdelle) */
 function matchAnalysisCard() {
-  const matchCard = secHead('Otteluanalyysi');
+  const matchCard = el('div', undefined, 'card');
   const gsel = el('select');
   games.forEach(g => { const o = el('option', `${g.long} · ${g.opponent}`); o.value = g.id; gsel.append(o); });
   const selectRow = el('div', undefined, 'match-select-row');
