@@ -2063,7 +2063,7 @@ function renderPlayerProfile(root, key) {
   /* paluupolku oikeaan reunaan */
   const backBar = el('div', undefined, 'back-bar');
   const back = el('a', '← Pelaajat', 'more back-right');
-  back.href = '#pelaajat';
+  back.href = '#vertailut';
   back.onclick = e => { e.preventDefault(); goTo('#vertailut'); };
   backBar.append(back);
   root.append(backBar);
@@ -2690,8 +2690,8 @@ function matchDetail(g) {
   box.append(table(['#', 'Pelaaja', 'Peliaika', 'Matka (m)', 'm/min', '+/−', 'M', 'S', 'L', 'CF', 'CA', 'CF%', 'C+/−'],
     g.players.map(p => [p.jersey,
       (() => { const a = el('a', p.name, 'player-link');
-        a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
-        a.onclick = e => { e.preventDefault(); goTo('#pelaajat', {player: p.key}); }; return a; })(),
+        a.href = '#vertailut?pelaaja=' + encodeURIComponent(p.key);
+        a.onclick = e => { e.preventDefault(); goTo('#vertailut', {player: p.key}); }; return a; })(),
       timeText(p.ice), p.distance ? nf(p.distance, 0) : '—',
       rankedNode(nf(p.rate), g.players.map(x => x.rate), p.rate),
       rankedNode(signed(p.plusminus), g.players.map(x => x.plusminus), p.plusminus),
@@ -2835,7 +2835,7 @@ function renderGames() {
       if (!list.length) { pbody.append(el('p', 'Ei pelaajia valitulla rajauksella.', 'note')); return; }
       const rows = list.map(p => [p.jersey,
         (() => { const a = el('a', p.name, 'player-link');
-                 a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
+                 a.href = '#vertailut?pelaaja=' + encodeURIComponent(p.key);
                  a.onclick = e => { e.preventDefault(); goTo('vertailut', {player: p.key}); }; return a; })(),
         p.roleLabel || (p.is_defender ? 'P' : 'H'),
         timeText(p.ice), p.distance == null ? '—' : nf(p.distance, 0),
