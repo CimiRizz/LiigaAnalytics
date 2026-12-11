@@ -928,12 +928,6 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
 .cardhead-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .cardhead-ctrl select{max-width:280px;font-size:14px;padding:8px 11px}
-.shot-stat-row{margin:2px 0 10px;min-width:0}
-.shot-stat-row .pill{display:block;width:100%;box-sizing:border-box;white-space:nowrap;
-  font-size:clamp(8px,1.05vw,12px);letter-spacing:-.035em;padding:6px 8px;line-height:1.35}
-.shot-filter-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
-.shot-filter-row .chips{display:flex;gap:6px;flex-wrap:wrap}
-.shot-filter-row .legend{display:flex;gap:6px;flex-wrap:wrap}
 .card-body{display:block}
 .corsi-block{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .corsi-block .kpis{margin-top:0}
@@ -1724,9 +1718,9 @@ function shotMapCard(scopeLabel, opts) {
   head.append(el('h2', `Laukauskartta – ${scopeLabel}`));
   const rinkBox = el('div', undefined, 'rink-wrap');
   const stat = el('span', undefined, 'pill');
-  /* laukaisutilastot omalle rivilleen */
-  const statRow = el('div', undefined, 'shot-stat-row');
-  statRow.append(stat);
+  /* tilastopilleri kortin otsikkoriville, jotta se päivittyy suodatuksen mukana */
+  const headCtrl = el('div', undefined, 'cardhead-ctrl');
+  headCtrl.append(stat);
 
   /* otteluvalikko: koko kausi, kotipelit, vieraspelit tai yksittäinen ottelu */
   const venueSel = el('select');
@@ -1741,7 +1735,9 @@ function shotMapCard(scopeLabel, opts) {
     og.append(op);
   });
   venueSel.append(og);
-  card.append(head, statRow);
+  headCtrl.append(venueSel);
+  head.append(headCtrl);
+  card.append(head);
 
   let window_ = 'kaikki';
   let kinds = ['goal', 'saved', 'blocked', 'missed'];
@@ -1793,9 +1789,7 @@ function shotMapCard(scopeLabel, opts) {
     heatOn = legend.heatOn();
     paint();
   });
-  const filterRow = el('div', undefined, 'shot-filter-row');
-  filterRow.append(venueSel, chips, legend);
-  card.append(filterRow, rinkBox);
+  card.append(rinkBox, chips, legend);
   venueSel.addEventListener('change', paint);
   venueSel.onchange = paint;
   card.append(el('p', 'Lähde: liiga.fi kaukalokartat – jokaisen laukauksen sijainti, laukaisija ja blokkaaja.', 'note'));
@@ -2063,8 +2057,8 @@ function renderPlayerProfile(root, key) {
   /* paluupolku oikeaan reunaan */
   const backBar = el('div', undefined, 'back-bar');
   const back = el('a', '← Pelaajat', 'more back-right');
-  back.href = '#vertailut';
-  back.onclick = e => { e.preventDefault(); goTo('#vertailut'); };
+  back.href = '#pelaajat';
+  back.onclick = e => { e.preventDefault(); goTo('#pelaajat'); };
   backBar.append(back);
   root.append(backBar);
 
@@ -2562,9 +2556,9 @@ function renderPlayers() {
         p.jersey,
         (() => {
           const a = el('a', `${p.first ? p.first + ' ' : ''}${p.name}`);
-          a.href = '#vertailut?pelaaja=' + encodeURIComponent(p.key);
+          a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
           a.className = 'player-link';
-          a.onclick = e => { e.preventDefault(); goTo('#vertailut', {player: p.key}); };
+          a.onclick = e => { e.preventDefault(); goTo('#pelaajat', {player: p.key}); };
           return a;
         })(),
         p.role,
@@ -2690,8 +2684,8 @@ function matchDetail(g) {
   box.append(table(['#', 'Pelaaja', 'Peliaika', 'Matka (m)', 'm/min', '+/−', 'M', 'S', 'L', 'CF', 'CA', 'CF%', 'C+/−'],
     g.players.map(p => [p.jersey,
       (() => { const a = el('a', p.name, 'player-link');
-        a.href = '#vertailut?pelaaja=' + encodeURIComponent(p.key);
-        a.onclick = e => { e.preventDefault(); goTo('#vertailut', {player: p.key}); }; return a; })(),
+        a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
+        a.onclick = e => { e.preventDefault(); goTo('#pelaajat', {player: p.key}); }; return a; })(),
       timeText(p.ice), p.distance ? nf(p.distance, 0) : '—',
       rankedNode(nf(p.rate), g.players.map(x => x.rate), p.rate),
       rankedNode(signed(p.plusminus), g.players.map(x => x.plusminus), p.plusminus),
@@ -2835,8 +2829,8 @@ function renderGames() {
       if (!list.length) { pbody.append(el('p', 'Ei pelaajia valitulla rajauksella.', 'note')); return; }
       const rows = list.map(p => [p.jersey,
         (() => { const a = el('a', p.name, 'player-link');
-                 a.href = '#vertailut?pelaaja=' + encodeURIComponent(p.key);
-                 a.onclick = e => { e.preventDefault(); goTo('vertailut', {player: p.key}); }; return a; })(),
+                 a.href = '#pelaajat?pelaaja=' + encodeURIComponent(p.key);
+                 a.onclick = e => { e.preventDefault(); goTo('pelaajat', {player: p.key}); }; return a; })(),
         p.roleLabel || (p.is_defender ? 'P' : 'H'),
         timeText(p.ice), p.distance == null ? '—' : nf(p.distance, 0),
         rankedNode(nf(p.rate), list.map(x => x.rate), p.rate),
@@ -3300,16 +3294,13 @@ function renderSettings() {
 
 /* ================= navigointi ================= */
 let HASH_STATE = {};
-const VIEWS = ['etusivu', 'ottelut', 'vertailut', 'asetukset'];
-const RENDER = {etusivu: renderHome, ottelut: renderGames,
-  vertailut: () => HASH_STATE && HASH_STATE.player
-    ? renderPlayerProfile(document.querySelector('#view-vertailut'), HASH_STATE.player)
-    : renderCompare(),
-  asetukset: renderSettings};
+const VIEWS = ['etusivu', 'pelaajat', 'ottelut', 'graafit', 'vertailut', 'asetukset'];
+const RENDER = {etusivu: renderHome, pelaajat: renderPlayers, ottelut: renderGames,
+  graafit: renderGraphs, vertailut: renderCompare, asetukset: renderSettings};
 let lastView = null;
 
 function show() {
-  /* osoite kantaa valinnan: #vertailut?pelaaja=<avain> tai #ottelut?ottelu=<id> */
+  /* osoite kantaa valinnan: #pelaajat?pelaaja=<avain> tai #ottelut?ottelu=<id> */
   const raw = location.hash.slice(1) || 'etusivu';
   const parts = raw.split('?');
   const view = VIEWS.includes(parts[0]) ? parts[0] : 'etusivu';
@@ -3511,13 +3502,12 @@ def report(games, season, standing):
     logo_html = f'<img src="{escape(logo)}" alt="{TEAM_NAME}">' if logo else ""
     nav = "".join(
         f'<a href="#{key}" data-view="{key}">{text}</a>'
-        for key, text in (("etusivu", "Joukkueen statistiikka"), ("ottelut", "Ottelukohtaiset analyysit"),
-                          ("vertailut", "Pelaaja analyysit"), ("asetukset", "Asetukset")))
+        for key, text in (("etusivu", "Etusivu"), ("pelaajat", "Pelaajat"), ("ottelut", "Ottelut"),
+                          ("graafit", "Graafit"), ("vertailut", "Vertailut"), ("asetukset", "Asetukset")))
     sections = "".join(f'<section id="view-{key}"{" hidden" if key != "etusivu" else ""}></section>'
-                       for key in ("etusivu", "ottelut", "vertailut", "asetukset"))
+                       for key in ("etusivu", "pelaajat", "ottelut", "graafit", "vertailut", "asetukset"))
     return f"""<!doctype html>
 <html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>{title} | Analytiikka</title><style>{CSS}</style></head>
 <body><div class="shell">
 <header class="topbar">
