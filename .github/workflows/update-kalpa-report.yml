@@ -31,12 +31,14 @@ jobs:
       - name: Päivitä ottelut ja tilastot Liigan rajapinnasta
         run: python kalpa_analytiikka.py --kausi 2027 --tuloste index.html --paivita-kaikki
       - name: Päivitä myös ladattava raportti
-        run: cp index.html KalPa_raportti.html
+        run: |
+          cp index.html KalPa_raportti.html
+          cp index.html uusin.html
       - name: Julkaise päivitetty raportti
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html KalPa_raportti.html
+          git add index.html KalPa_raportti.html uusin.html
           if git diff --cached --quiet; then
             echo "Raportti on jo ajan tasalla."
           else
