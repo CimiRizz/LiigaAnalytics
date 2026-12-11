@@ -1523,7 +1523,8 @@ goalieMap.forEach(p => {
 // Varmistetaan, että kaikki KalPan kauden 2026–2027 maalivahdit näkyvät
 // myös silloin, kun maalivahtia ei löydy ottelukohtaisesta datasta.
 [
-  {name: 'Patrik Kerkola', jersey: '31'},
+  {name: 'Patrik Kerkola', jersey: '31',
+    photo: 'https://files.eliteprospects.com/layout/players/31-kerkola%2C-patrik-%2856%29-ep.jpg'},
   {name: 'Rasmus Korhonen', jersey: '35'},
   {name: 'Stefanos Lekkas', jersey: '40'}
 ].forEach(g => {
@@ -1532,7 +1533,7 @@ goalieMap.forEach(p => {
   playerList.push({
     key, id: key, jersey: g.jersey, name: g.name, position: 'G', is_goalie: true,
     games: [], saves: 0, conceded: 0, minutes: 0, shotsAgainst: 0, savePct: null,
-    gamesPlayed: 0, photo: null
+    gamesPlayed: 0, photo: g.photo || null
   });
 });
 playerList.sort((a, b) => a.name.localeCompare(b.name, 'fi'));
