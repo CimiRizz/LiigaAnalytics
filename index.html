@@ -2582,7 +2582,7 @@ function renderCompare() {
   listPanel.append(available);
   pickerRow.append(roleRow, listPanel);
   const faces = el('div', undefined, 'faces');
-  faces.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:1cm;overflow:hidden';
+  faces.style.cssText = 'display:flex;flex-wrap:nowrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px dashed #69717b;border-radius:12px;margin-top:1cm;overflow-x:auto;overflow-y:hidden';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
   roleRow.append(faces);
   pickWrap.append(pickerRow);
@@ -2628,7 +2628,7 @@ function renderCompare() {
     faces.replaceChildren();
     playerList.filter(p => selectedPlayerKeys.has(p.key)).forEach(p => {
       const fig = el('figure', undefined, 'face');
-      fig.style.cssText = 'margin:0;display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;min-width:0;overflow:hidden';
+      fig.style.cssText = 'margin:0;display:flex;flex:0 0 104px;flex-direction:column;align-items:center;gap:5px;width:104px;min-width:0;overflow:hidden';
       fig.draggable = true;
       fig.addEventListener('dragstart', e => {
         draggingPlayerKey = p.key;
@@ -2703,7 +2703,7 @@ function renderCompare() {
   roleRow.insertBefore(ctrlRow, roleRow.children[1]);
   /* rivi 1: pelaajien tunnusluvut taulukkona, ennen kuvia */
   const tableBox = el('div');
-  tableBox.style.cssText = 'margin-left:calc((100% - 12px) * 0.24 + 12px);width:calc((100% - 12px) * 0.76);min-width:0;box-sizing:border-box';
+  tableBox.style.cssText = 'margin-left:0;width:100%;min-width:0;box-sizing:border-box';
   card.append(tableBox);
   /* rivi 2: palkkikuva vasemmalla, tutkakuva oikealla */
   const duo = el('div', undefined, 'cmp-duo');
