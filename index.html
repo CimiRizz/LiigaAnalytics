@@ -2486,11 +2486,8 @@ function matchAnalysisCard() {
     const openBtn = el('button', `Avaa ottelu: pelaajatilastot →`, 'btn-open');
     openBtn.type = 'button';
     openBtn.onclick = () => goTo('ottelut', {game: g.id});
-    const more = el('a', 'Kaikki ottelut →', 'more');
-    more.href = '#ottelut';
-    more.onclick = e => { e.preventDefault(); goTo('ottelut', {}); };
     const linkRow = el('div', undefined, 'match-actions');
-    linkRow.append(openBtn, more);
+    linkRow.append(openBtn);
     matchBody.append(linkRow);
   };
   gsel.addEventListener('change', paintMatch);
