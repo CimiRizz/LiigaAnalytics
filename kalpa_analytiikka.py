@@ -928,8 +928,9 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
 .cardhead-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .cardhead-ctrl select{max-width:280px;font-size:14px;padding:8px 11px}
-.shot-stat-row{margin:2px 0 10px}
-.shot-stat-row .pill{display:inline-block}
+.shot-stat-row{margin:2px 0 10px;min-width:0}
+.shot-stat-row .pill{display:block;width:100%;box-sizing:border-box;white-space:nowrap;
+  font-size:clamp(8px,1.05vw,12px);letter-spacing:-.035em;padding:6px 8px;line-height:1.35}
 .shot-filter-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .shot-filter-row .chips{display:flex;gap:6px;flex-wrap:wrap}
 .shot-filter-row .legend{display:flex;gap:6px;flex-wrap:wrap}
