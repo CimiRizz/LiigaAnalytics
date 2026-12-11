@@ -928,6 +928,11 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
 .cardhead-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .cardhead-ctrl select{max-width:280px;font-size:14px;padding:8px 11px}
+.shot-stat-row{margin:2px 0 10px}
+.shot-stat-row .pill{display:inline-block}
+.shot-filter-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.shot-filter-row .chips{display:flex;gap:6px;flex-wrap:wrap}
+.shot-filter-row .legend{display:flex;gap:6px;flex-wrap:wrap}
 .card-body{display:block}
 .corsi-block{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .corsi-block .kpis{margin-top:0}
@@ -1718,9 +1723,12 @@ function shotMapCard(scopeLabel, opts) {
   head.append(el('h2', `Laukauskartta – ${scopeLabel}`));
   const rinkBox = el('div', undefined, 'rink-wrap');
   const stat = el('span', undefined, 'pill');
-  /* tilastopilleri kortin otsikkoriville, jotta se päivittyy suodatuksen mukana */
-  const headCtrl = el('div', undefined, 'cardhead-ctrl');
-  headCtrl.append(stat);
+  /* laukaisutilastot omalle rivilleen */
+  const statRow = el('div', undefined, 'shot-stat-row');
+  statRow.append(stat);
+
+  /* otteluvalikko ja muut suodattimet samalle riville */
+  const headCtrl = el('div', undefined, 'cardhead-ctrl shot-filter-row');
 
   /* otteluvalikko: koko kausi, kotipelit, vieraspelit tai yksittäinen ottelu */
   const venueSel = el('select');
@@ -1735,9 +1743,8 @@ function shotMapCard(scopeLabel, opts) {
     og.append(op);
   });
   venueSel.append(og);
-  headCtrl.append(venueSel);
   head.append(headCtrl);
-  card.append(head);
+  card.append(head, statRow);
 
   let window_ = 'kaikki';
   let kinds = ['goal', 'saved', 'blocked', 'missed'];
@@ -1789,7 +1796,9 @@ function shotMapCard(scopeLabel, opts) {
     heatOn = legend.heatOn();
     paint();
   });
-  card.append(rinkBox, chips, legend);
+  const filterRow = el('div', undefined, 'shot-filter-row');
+  filterRow.append(venueSel, chips, legend);
+  card.append(filterRow, rinkBox);
   venueSel.addEventListener('change', paint);
   venueSel.onchange = paint;
   card.append(el('p', 'Lähde: liiga.fi kaukalokartat – jokaisen laukauksen sijainti, laukaisija ja blokkaaja.', 'note'));
