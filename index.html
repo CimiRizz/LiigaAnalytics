@@ -1647,13 +1647,19 @@ function radarFromRows(rows) {
     corsiEvPct: meanOf('corsiEvPct'),
     passPct: meanOf('passPct'),
     shotPct: shots ? 100 * goals / shots : null,
+    blocksPerGame: list.length ? list.reduce((a, r) => a + (r.blockedShots || 0), 0) / list.length : null,
+    goalsPerGame: list.length ? goals / list.length : null,
+    assistsPerGame: list.length ? list.reduce((a, r) => a + (r.assists || 0), 0) / list.length : null,
+    pointsPerGame: list.length ? points / list.length : null,
+    passesPerGame: list.length ? list.reduce((a, r) => a + (r.passes || 0), 0) / list.length : null,
   };
 }
 
 /* tutka usealle pelaajalle: series = [{name, color, values}] */
 function compareRadar(series, opts) {
   const o = opts || {};
-  const S = o.size || 620, R = o.radius || 168, n = RADAR_AXES.length;
+  const axes = o.axes || RADAR_AXES;
+  const S = o.size || 620, R = o.radius || 168, n = axes.length;
   const cx = S / 2, cy = S / 2 + 4;
   const svg = svgEl('svg', {viewBox: `0 0 ${S} ${S}`, class: 'chart radar-chart',
     style: `max-width:100%;width:${S}px;margin:auto;display:block`});
@@ -1663,29 +1669,29 @@ function compareRadar(series, opts) {
   };
   [0.25, 0.5, 0.75, 1].forEach(f => {
     svg.append(svgEl('polygon', {
-      points: RADAR_AXES.map((_, i) => pt(i, f).map(v => v.toFixed(1)).join(',')).join(' '),
+      points: axes.map((_, i) => pt(i, f).map(v => v.toFixed(1)).join(',')).join(' '),
       fill: 'none', stroke: '#2e2e2e'}));
   });
-  RADAR_AXES.forEach((_, i) => {
+  axes.forEach((_, i) => {
     const [x, y] = pt(i, 1);
     svg.append(svgEl('line', {x1: cx, y1: cy, x2: x, y2: y, stroke: '#2e2e2e'}));
   });
   /* pelaajat */
   series.forEach(sr => {
-    const pts = RADAR_AXES.map(([k, , lo, hi], i) => {
+    const pts = axes.map(([k, , lo, hi], i) => {
       const v = radarNorm(sr.values[k], lo, hi);
       return pt(i, Math.max(0.05, v == null ? 0.05 : v)).map(x => x.toFixed(1)).join(',');
     }).join(' ');
     svg.append(svgEl('polygon', {points: pts, fill: sr.color + '2e', stroke: sr.color,
       'stroke-width': 2.6}));
-    RADAR_AXES.forEach(([k, , lo, hi], i) => {
+    axes.forEach(([k, , lo, hi], i) => {
       const v = radarNorm(sr.values[k], lo, hi);
       const [x, y] = pt(i, Math.max(0.05, v == null ? 0.05 : v));
       svg.append(svgEl('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r: 4, fill: sr.color}));
     });
   });
   /* akselien nimet */
-  RADAR_AXES.forEach(([k, label, lo, hi], i) => {
+  axes.forEach(([k, label, lo, hi], i) => {
     const [x, y] = pt(i, 1.2);
     const anchor = x < cx - 6 ? 'end' : x > cx + 6 ? 'start' : 'middle';
     svg.append(svgEl('text', {x: x.toFixed(1), y: (y + 3).toFixed(1), 'text-anchor': anchor,
@@ -2722,8 +2728,10 @@ function renderCompare() {
     draggingPlayerKey = null;
   });
 
-  const compareMetrics = [['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
-   ['shots', 'Laukaukset'], ['passPct', 'Syöttö-%'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika'], ['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']];
+  const skaterMetrics = [['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
+   ['shots', 'Laukaukset'], ['passPct', 'Syöttö-%'], ['corsiPct', 'Corsi-%'], ['ice', 'Peliaika']];
+  const goalieMetrics = [['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']];
+  let compareMetrics = [...skaterMetrics, ...goalieMetrics];
   const metricSel = el('select');
   compareMetrics.forEach(([k, t]) => { const o = el('option', t); o.value = k; metricSel.append(o); });
   /* aikaväli: koko kausi tai viimeiset 10 / 5 ottelua */
@@ -2749,14 +2757,10 @@ function renderCompare() {
   const rinkWrap = el('div');
   rinkWrap.className = 'chart-grid';
   const duo = el('div', undefined, 'cmp-duo');
-  const chartCardEl = el('div', undefined, 'chart-card');
-  const chartHead = el('div', undefined, 'chart-head');
-  chartHead.append(el('h3', metricSel.options[metricSel.selectedIndex].textContent));
-  chartHead.append(el('small', '', 'note'));
-  const chartBox = el('div');
-  chartCardEl.append(chartHead, chartBox);
   const radarCardEl = el('div', undefined, 'chart-card');
-  duo.append(chartCardEl, radarCardEl);
+  const radarCountCardEl = el('div', undefined, 'chart-card');
+  duo.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%';
+  duo.append(radarCardEl, radarCountCardEl);
   card.append(timelineBox, duo, rinkWrap);
 
   /* valitun aikavälin ottelut (uusin ensin -järjestyksessä) */
@@ -2832,12 +2836,12 @@ function renderCompare() {
   const paint = () => {
     const keys = [...selectedPlayerKeys].slice(0, 6);
     const chosen = keys.map(k => playerByKey.get(k)).filter(Boolean);
-    chartBox.replaceChildren();
     timelineBox.replaceChildren();
     tableBox.replaceChildren();
     rinkWrap.replaceChildren();
     if (!chosen.length) {
-      chartBox.append(el('p', 'Valitse vähintään yksi pelaaja.', 'empty'));
+      radarCardEl.replaceChildren(el('p', 'Valitse vähintään yksi pelaaja.', 'empty'));
+      radarCountCardEl.replaceChildren();
       return;
     }
     const metric = metricSel.value;
@@ -2936,10 +2940,7 @@ function renderCompare() {
           style: 'font-size:12px;font-weight:800'}, `ka. ${nf(mean, 2)}`));
       }
     }
-    chartBox.append(svg);
-    /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
-    chartHead.children[1].textContent = winSel.options[winSel.selectedIndex].textContent;
-    chartBox.append(legendLine(metric === 'points' ? [{name: 'Maalit', color: GOLD}, {name: 'Syötöt', color: COLD}] : chosen.map((p, i) => ({name: p.name, color: SERIES[i % SERIES.length]}))));
+    /* Vertailun vasemmanpuoleinen pylväskaavio on poistettu; tutkat näytetään rinnakkain. */
 
     /* tutkakuva oikeaan sarakkeeseen: valittujen pelaajien profiilit */
     const radarHead = el('div', undefined, 'chart-head');
@@ -2954,11 +2955,23 @@ function renderCompare() {
       return sp;
     };
     chosen.forEach((p, i) => radarLegend.append(lgLine(SERIES[i % SERIES.length], p.name)));
-    radarCardEl.replaceChildren(radarHead,
-      compareRadar(chosen.map((p, i) => ({
-        name: p.name, color: SERIES[i % SERIES.length],
-        values: radarFromRows(rowsFor(p.key, scope))}))),
-      radarLegend, radarInfoBox());
+    const radarSeries = chosen.map((p, i) => ({
+      name: p.name, color: SERIES[i % SERIES.length],
+      values: radarFromRows(rowsFor(p.key, scope))}));
+    const percentAxes = RADAR_AXES.filter(([k]) => ['corsiPct','corsiEvPct','passPct','shotPct'].includes(k));
+    const countAxes = [
+      ['shotsPerGame', 'Laukaukset / ottelu', 0, 8],
+      ['blocksPerGame', 'Blokit / ottelu', 0, 5],
+      ['goalsPerGame', 'Maalit / ottelu', 0, 2],
+      ['assistsPerGame', 'Syötöt / ottelu', 0, 2],
+      ['pointsPerGame', 'Pisteet / ottelu', 0, 3],
+      ['passesPerGame', 'Syötöt (kaikki) / ottelu', 0, 40],
+    ];
+    radarHead.querySelector('h3').textContent = 'Profiili – prosentit';
+    radarCardEl.replaceChildren(radarHead, compareRadar(radarSeries, {axes: percentAxes, size: 460, radius: 126}), radarLegend);
+    const countHead = el('div', undefined, 'chart-head');
+    countHead.append(el('h3', 'Profiili – määrät'), el('small', winSel.options[winSel.selectedIndex].textContent, 'note'));
+    radarCountCardEl.replaceChildren(countHead, compareRadar(radarSeries, {axes: countAxes, size: 460, radius: 126}), radarLegend.cloneNode(true));
 
     const allM = stats(games);
     const col = key => [...allM.values()].map(x => x[key]);
@@ -2993,9 +3006,17 @@ function renderCompare() {
       rinkWrap.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
     });
   };
-  roleSel.addEventListener('change', paintFaces);
+  const refreshCompareMetrics = () => {
+    const current = metricSel.value;
+    compareMetrics = roleSel.value === 'G' ? [...goalieMetrics, ...skaterMetrics] : [...skaterMetrics];
+    metricSel.replaceChildren();
+    compareMetrics.forEach(([k, t]) => { const o = el('option', t); o.value = k; metricSel.append(o); });
+    metricSel.value = compareMetrics.some(([k]) => k === current) ? current : compareMetrics[0][0];
+  };
+  roleSel.addEventListener('change', () => { refreshCompareMetrics(); paintFaces(); paint(); });
   metricSel.addEventListener('change', paint);
   winSel.addEventListener('change', paint);
+  refreshCompareMetrics();
   paintFaces();
   paint();
   root.append(card);
