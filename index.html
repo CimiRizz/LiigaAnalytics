@@ -1439,9 +1439,21 @@ function shotMapCard(scopeLabel, opts) {
 }
 
 /* ================= pelaajadata ================= */
+function isKalPaPlayerRow(p) {
+  if (p && p.teamId != null) return String(p.teamId) === String(TEAM_ID);
+  const photo = String(p && p.photo || '');
+  if (photo) {
+    let decoded = photo;
+    try { decoded = decodeURIComponent(photo); } catch (_) {}
+    const match = decoded.match(/\/(\d+):[^/]+\//);
+    if (match) return String(match[1]) === String(TEAM_ID);
+  }
+  return true;
+}
+
 function aggregateFor(arr) {
   const m = new Map();
-  arr.forEach(g => g.players.forEach(p => {
+  arr.forEach(g => g.players.filter(isKalPaPlayerRow).forEach(p => {
     if (!m.has(p.key)) m.set(p.key, {...p, games: [], ice: 0, trackedIce: 0, distance: 0, pm: 0, pmN: 0,
       goals: 0, assists: 0, shots: 0, foW: 0, fo: 0, passes: 0, passesOk: 0, xg: 0, cf: 0, ca: 0, blocked: 0});
     const a = m.get(p.key);
@@ -2800,7 +2812,7 @@ function renderCompare() {
      jotta myös 5v5 CF%, syöttö-% ja laukaus-% ovat mukana */
   const rowsFor = (key, arr) => {
     const out = [];
-    arr.forEach(g => (g.players || []).forEach(pl => { if (pl.key === key) out.push(pl); }));
+    arr.forEach(g => (g.players || []).filter(isKalPaPlayerRow).forEach(pl => { if (pl.key === key) out.push(pl); }));
     return out;
   };
 
@@ -2823,7 +2835,7 @@ function renderCompare() {
         cur.conceded += Number(goalie.conceded) || 0;
         cur.minutes += Number(goalie.minutes) || 0;
       });
-      (g.players || []).forEach(pl => {
+      (g.players || []).filter(isKalPaPlayerRow).forEach(pl => {
       if (!map.has(pl.key)) return;
       const cur = map.get(pl.key);
       cur.games += 1;
@@ -2879,6 +2891,7 @@ function renderCompare() {
     const perGameMaps = timelineGames.map(g => stats([g]));
     const perGameSeries = chosen.map((p, i) => ({
       name: p.name, color: SERIES[i % SERIES.length], avg: true,
+      avgColor: SERIES[i % SERIES.length],
       values: perGameMaps.map(oneMap => {
         const v = oneMap.get(p.key);
         if (!v || !v.games) return null;
