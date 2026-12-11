@@ -1832,7 +1832,7 @@ function renderHome() {
       {value: nf(teamRate(arr))})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 0, max: 100, labels, color: COLD, height: 210,
-        avgLine: true, avgLabel: 'kum. ka. ', yFmt: v => nf(v, 0)}),
+        avgLine: true, avgLabel: 'kum. ka. ', yFmt: v => nf(v, 0), yTicks: [60, 50, 40]}),
       {value: pct(avg(arr.map(g => g.possession))),
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
                            {name: 'Kumulatiivinen keskiarvo', color: GREY, dashed: true}])})]);
