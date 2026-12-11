@@ -2602,7 +2602,7 @@ function renderCompare() {
   const paintFaces = () => {
     available.replaceChildren();
     const listed = playerList.filter(p => roleSel.value === 'all' || playerRole(p) === roleSel.value);
-    listCount.textContent = `${listed.length} pelaajaa · ${selectedPlayerKeys.size}/6 valittu`;
+    listCount.textContent = '';
     listed.forEach((p, index) => {
       const chosen = selectedPlayerKeys.has(p.key);
       const row = el('div');
