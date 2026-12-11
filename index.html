@@ -2004,9 +2004,7 @@ function renderHome() {
                            {name: 'Ylivoima (kum. ka.)', color: '#39ff14', dashed: true},
                            {name: 'Alivoima', color: '#8b1e2d'},
                            {name: 'Alivoima (kum. ka.)', color: '#ff3030', dashed: true},
-                           {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
-                           {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
-                           {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], null, true)})]);
+                           {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'}], null, true)})]);
     cards.push(['corsi', chartCard('CF% ja 5v5 CF%',
       multiLineChart({labels: gameNumbers, dates, highlightAdjacentDays: true, min: 25, max: 75, dotColors: arr.map(gameResultColor),
         series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
