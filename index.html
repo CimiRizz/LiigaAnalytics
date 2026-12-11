@@ -1476,13 +1476,17 @@ function aggregateFor(arr) {
 const playerList = aggregateFor(games).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
 
 // Maalivahdit tulevat ottelun maalivahtiyhteenvedosta, eivät kenttäpelaajien listasta.
+// Otteludatassa Korhonen/MV Korhonen viittaa Rasmus Korhoseen (#35).
+const canonicalGoalieName = name => /^(?:mv\\s*)?korhonen$/i.test(String(name || '').trim())
+  ? 'Rasmus Korhonen' : String(name || '').trim();
 const goalieMap = new Map();
 games.forEach(g => {
   const goalie = g.goalie;
   if (!goalie || !goalie.name) return;
-  const key = 'goalie:' + goalie.name.trim().toLowerCase();
+  const displayName = canonicalGoalieName(goalie.name);
+  const key = 'goalie:' + displayName.toLowerCase();
   if (!goalieMap.has(key)) goalieMap.set(key, {
-    key, id: key, jersey: 'MV', name: goalie.name, position: 'G', is_goalie: true,
+    key, id: key, jersey: 'MV', name: displayName, position: 'G', is_goalie: true,
     games: [], saves: 0, conceded: 0, minutes: 0, photo: null
   });
   const p = goalieMap.get(key);
@@ -2713,7 +2717,7 @@ function renderCompare() {
     arr.forEach(g => {
       const goalie = g.goalie;
       if (goalie && goalie.name) {
-        const goalieKey = 'goalie:' + goalie.name.trim().toLowerCase();
+        const goalieKey = 'goalie:' + canonicalGoalieName(goalie.name).toLowerCase();
         if (map.has(goalieKey)) {
           const cur = map.get(goalieKey);
           cur.games += 1;
