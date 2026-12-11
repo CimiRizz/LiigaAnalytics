@@ -2277,9 +2277,15 @@ function matchAnalysisCard() {
         const all = shotsOf([g], {});
         const opponentShots = all.filter(p => !ours.some(q =>
           q.x === p.x && q.y === p.y && q.time === p.time));
-        rinkWrap.append(rink(normalizeShotsToRight([g], opponentShots, g.teamId || TEAM_ID)));
-        pane.append(chartCard('Vastustajan laukaukset ja maalit', rinkWrap,
+        /* Normalisoinnin jälkeen KalPan oma puolustuspää on aina vasemmalla.
+           Maalivahtikarttaan otetaan vain vastustajan laukaukset tältä puoliskolta,
+           ja kaikki erät näytetään yhdessä kartassa. */
+        const normalizedOpponentShots = normalizeShotsToRight([g], opponentShots, g.teamId || TEAM_ID)
+          .filter(p => Number(p.x) <= RINK.w / 2);
+        rinkWrap.append(rink(normalizedOpponentShots));
+        pane.append(chartCard('Vastustajan laukaukset KalPan päätyyn (kaikki erät)', rinkWrap,
           {legend: shotLegend()}));
+        pane.append(el('p', 'Kartassa näkyvät vain KalPan puolustuspäähän suuntautuneet vastustajan laukaukset. Kaikki erät on summattu samaan kaukalokuvaan.', 'note'));
         return pane;
       }],
     ];
