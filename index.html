@@ -855,7 +855,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
 }
 
 /* Corsi +/− pylväsgraafi: nollaviiva keskellä, pylväät ylös (+) ja alas (−) */
-function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, yFmt = null, onPick = null, dotColors = null}) {
+function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, yFmt = null, onPick = null, dotColors = null, dates = [], highlightAdjacentDays = false}) {
   const W = 640, H = height, L = 40, R = 14, T = 16, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -884,6 +884,21 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   const y0 = y(0);
   svg.append(svgEl('line', {x1: L, y1: y0, x2: L + w, y2: y0, stroke: '#f2f2f2', 'stroke-width': 1.6,
     'stroke-dasharray': '2 3', opacity: '.9'}));
+  /* Peräkkäisten kalenteripäivien ottelut yhdistetään valkoisella korostusviivalla pylväiden taustalla. */
+  if (highlightAdjacentDays) {
+    for (let i = 1; i < values.length; i++) {
+      if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
+      const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
+      const curr = Date.parse(dates[i] + 'T00:00:00Z');
+      if (Number.isFinite(prev) && Number.isFinite(curr) && curr - prev === 86400000) {
+        const x1 = L + bw * (i - 1) + bw * 0.5;
+        const x2 = L + bw * i + bw * 0.5;
+        svg.append(svgEl('line', {x1, y1: y(values[i - 1]), x2, y2: y(values[i]),
+          stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round',
+          opacity: '.95', 'vector-effect': 'non-scaling-stroke'}));
+      }
+    }
+  }
   /* pylväät: koko sarake on klikattava (myös nollan kohdalla) */
   values.forEach((v, i) => {
     if (v == null) return;
@@ -1964,7 +1979,7 @@ function renderHome() {
                            {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
                            {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], 3)})]);
     cards.push(['goals', chartCard('Tehdyt ja päästetyt maalit',
-      multiLineChart({labels: gameNumbers, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
+      multiLineChart({labels: gameNumbers, dates, highlightAdjacentDays: true, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         integerTicks: true, dotColors: arr.map(gameResultColor), dotsOnTop: true, series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: '#137a3a', avg: true, avgColor: '#39ff14'},
                  {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: '#8b1e2d', avg: true, avgColor: '#ff3030'}], height: 210}),
       {value: `ka. Tehdyt ${nf(avg(arr.map(g => g.goalsFor)))} · ka. Päästetyt ${nf(avg(arr.map(g => g.goalsAgainst)))}`, 
@@ -1973,7 +1988,7 @@ function renderHome() {
                            {name: 'Päästetyt maalit', color: '#8b1e2d'},
                            {name: 'Päästetyt (kum. ka.)', color: '#ff3030', dashed: true}], null, true)})]);
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
-      lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels: gameNumbers, color: '#55b9ff', height: 210,
+      lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels: gameNumbers, dates, highlightAdjacentDays: true, color: '#55b9ff', height: 210,
         yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}),
       {value: `ka. ${pct(avg(arr.map(g => g.faceoffPct)))}`, 
        legend: legendLine([{name: 'Aloitusvoitot', color: '#55b9ff'},
@@ -1993,19 +2008,19 @@ function renderHome() {
                            {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
                            {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], null, true)})]);
     cards.push(['corsi', chartCard('CF% ja 5v5 CF%',
-      multiLineChart({labels: gameNumbers, min: 25, max: 75, dotColors: arr.map(gameResultColor),
+      multiLineChart({labels: gameNumbers, dates, highlightAdjacentDays: true, min: 25, max: 75, dotColors: arr.map(gameResultColor),
         series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
                  {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#ff9f43', avg: true}], height: 210}),
       {value: `ka. CF% ${pct(avg(arr.map(g => g.corsiPct)))} · ka. 5v5 CF% ${pct(avg(arr.map(g => g.corsiEvPct)))}`,
        legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}], null, true)})]);
     cards.push(['corsiDiff', chartCard('Corsi +/− (kpl, omat − vastustajan yritykset)',
-      corsiBars({values: arr.map(g => g.corsiDiff), labels: gameNumbers, height: 210,
+      corsiBars({values: arr.map(g => g.corsiDiff), labels: gameNumbers, dates, highlightAdjacentDays: true, height: 210,
         onPick: i => goTo('ottelut', {game: arr[i].id}), dotColors: arr.map(gameResultColor)}),
       {value: `ka. ${signed(avg(arr.map(g => g.corsiDiff)), 1)}`, 
        legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
                            {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}], null, true)})]);
     cards.push(['form', chartCard('Ottelupisteet',
-      lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels: gameNumbers, color: GOLD, height: 210,
+      lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels: gameNumbers, dates, highlightAdjacentDays: true, color: GOLD, height: 210,
         dotColors: arr.map(gameResultColor),
         avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0), avgFmt: v => nf(v, 1)}),
       {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} pistettä · ${arr.filter(g => g.won).length} voittoa · ${arr.filter(g => !g.won).length} tappiota`,
@@ -2555,7 +2570,7 @@ function renderGraphs() {
       signedOnes.forEach(m => {
         const vals = arr.map(m.value).filter(v => v != null);
         body.append(chartCard('Corsi +/− (kpl) — omat miinus vastustajan laukausyritykset',
-          corsiBars({values: arr.map(m.value), labels, height: 280, dotColors: resultDots,
+          corsiBars({values: arr.map(m.value), labels, dates, highlightAdjacentDays: true, height: 280, dotColors: resultDots,
             onPick: i => goTo('ottelut', {game: arr[i].id})}),
           {value: signed(avg(arr.map(m.value)), 1),
            legend: legendLine([{name: 'Corsi +/−', color: GOOD}, {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
