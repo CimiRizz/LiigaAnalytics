@@ -1886,7 +1886,7 @@ function renderHome() {
       {value: signed(avg(arr.map(g => g.corsiDiff)), 1),
        legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
                            {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])})]);
-    cards.push(['form', chartCard('Ottelupisteet (3 = varsinaisen ajan voitto)',
+    cards.push(['form', chartCard('Ottelupisteet',
       lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels, color: GOLD, height: 210,
         avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0), avgFmt: v => nf(v, 1)}),
       {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} p · ${arr.filter(g => g.won).length}–${arr.filter(g => !g.won).length}`,
