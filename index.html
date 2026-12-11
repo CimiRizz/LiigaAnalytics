@@ -1281,7 +1281,7 @@ function shotLegend(onChange) {
     b.onclick = () => {
       if (active.has(key)) active.delete(key); else active.add(key);
       b.setAttribute('aria-pressed', active.has(key) ? 'true' : 'false');
-      if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code), heatOn: heat.on});
+      if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code)});
     };
     box.append(b);
   });
@@ -1301,27 +1301,12 @@ function shotLegend(onChange) {
     b.onclick = () => {
       if (activeSits.has(key)) activeSits.delete(key); else activeSits.add(key);
       b.setAttribute('aria-pressed', activeSits.has(key) ? 'true' : 'false');
-      if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code), heatOn: heat.on});
+      if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code)});
     };
     box.append(b);
   });
 
-  /* lämpökartta päälle/pois */
-  const heat = el('button', undefined, 'legend-item heat');
-  heat.type = 'button';
-  heat.setAttribute('aria-pressed', 'true');
-  const hi = el('i');
-  hi.style.cssText = 'display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff4d17;margin-right:6px';
-  heat.append(hi, document.createTextNode('Lämpö = laukauksia'));
-  heat.onclick = () => {
-    heat.on = !heat.on;
-    heat.setAttribute('aria-pressed', heat.on ? 'true' : 'false');
-    if (onChange) onChange({kinds: [...active], sits: sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code), heatOn: heat.on});
-  };
-  heat.on = true;
-  box.append(heat);
   box.allKinds = () => [...active];
-  box.heatOn = () => heat.on;
   /* valitut pelitilanteet koodeina; tyhjä lista = ei suodateta */
   box.allSits = () => sits.filter(([k]) => activeSits.has(k)).map(([, , code]) => code);
   return box;
@@ -1364,7 +1349,6 @@ function shotMapCard(scopeLabel, opts) {
   let window_ = 'kaikki';
   let kinds = ['goal', 'saved', 'blocked', 'missed'];
   let sits = ['EvenStrengthShot', 'PowerplayShot', 'ShorthandedShot'];
-  let heatOn = true;
   const paint = () => {
     let arr = games;
     /* valittu arvo: selain antaa select.value, mutta varmistetaan myös valittu optio */
@@ -1387,7 +1371,7 @@ function shotMapCard(scopeLabel, opts) {
     /* Kaikki ottelu- ja kausikartat normalisoidaan samaan suuntaan. */
     const normalizedShots = normalizeShotsToRight(arr, periodShots, o.teamId == null ? (arr[0] && arr[0].teamId) : o.teamId);
     const pts = normalizedShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
-    rinkBox.replaceChildren(rink(pts, {kinds, noHeat: !heatOn}));
+    rinkBox.replaceChildren(rink(pts, {kinds}));
     let directionText = 'Kaikissa kartoissa KalPa hyökkää oikealle samaan päätyyn; erä- ja ottelukohtaiset laukaukset on käännetty tätä vastaavasti.';
     let directionNote = card.querySelector('.rink-direction-note');
     if (!directionNote) {
@@ -1420,7 +1404,6 @@ function shotMapCard(scopeLabel, opts) {
   const legend = shotLegend((sel) => {
     kinds = sel.kinds;
     sits = sel.sits;
-    heatOn = sel.heatOn;
     paint();
   });
   card.append(rinkBox, chips, legend);
@@ -2262,16 +2245,14 @@ function matchAnalysisCard() {
         const normalized = normalizeShotsToRight([g], pts, g.teamId || TEAM_ID);
         let matchKinds = ['goal', 'saved', 'blocked', 'missed'];
         let matchSits = ['EvenStrengthShot', 'PowerplayShot', 'ShorthandedShot'];
-        let matchHeat = true;
         const rinkWrap = el('div', undefined, 'rink-wrap');
         const paintMatchRink = () => {
           const filtered = normalized.filter(p => matchSits.includes(p.sit || 'EvenStrengthShot'));
-          rinkWrap.replaceChildren(rink(filtered, {kinds: matchKinds, noHeat: !matchHeat}));
+          rinkWrap.replaceChildren(rink(filtered, {kinds: matchKinds}));
         };
         const legend = shotLegend(sel => {
           matchKinds = sel.kinds;
           matchSits = sel.sits;
-          matchHeat = sel.heatOn;
           paintMatchRink();
         });
         paintMatchRink();
@@ -2864,12 +2845,6 @@ function rink(points, opts) {
   const MX = 14, MY = 14;                     // marginaali
   const W = LW * S + 2 * MX, H = LH * S + 2 * MY;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart rink', role: 'img'});
-  const defs = svgEl('defs');
-  const filt = svgEl('filter', {id: 'heat', x: '-40%', y: '-40%', width: '180%', height: '180%'});
-  filt.append(svgEl('feGaussianBlur', {stdDeviation: 9}));
-  defs.append(filt);
-  svg.append(defs);
-
   const X = m => MX + m * S;                  // kenttäkoordinaatti -> px
   const Y = m => MY + m * S;
   const RED = '#c9302c', BLUE = '#2f6fbf', LINE = '#b9c0c6';
@@ -2992,26 +2967,7 @@ function rink(points, opts) {
       'Ei laukauksia valitulla jaksolla.'));
     return svg;
   }
-  const showHeat = !(opts && opts.noHeat);
-  if (showHeat) {
-    const GX = 26, GY = 13, cells = new Map();
-    pts.forEach(p => {
-      const gx = Math.min(GX - 1, Math.floor(p.x / RINK.w * GX));
-      const gy = Math.min(GY - 1, Math.floor(p.y / RINK.h * GY));
-      const k = gx + ':' + gy;
-      const c = cells.get(k) || {gx, gy, n: 0};
-      c.n += 1;
-      cells.set(k, c);
-    });
-    const maxCell = Math.max(...[...cells.values()].map(c => c.n), 1);
-    const cw = w / GX, ch = h / GY;
-    [...cells.values()].forEach(c => {
-      const t = c.n / maxCell;
-      const hue = 210 - 210 * t;
-      svg.append(svgEl('rect', {x: pad + c.gx * cw, y: pad + c.gy * ch, width: cw, height: ch,
-        fill: `hsla(${hue},95%,52%,${(0.12 + 0.55 * t).toFixed(3)})`, filter: 'url(#heat)'}));
-    });
-  }
+
   /* Kaikkien karttojen yhteinen hyökkäyssuunta. */
   const opponentAttack = !!(opts && opts.opponentAttack);
   const attackLabel = svgEl('text', {
