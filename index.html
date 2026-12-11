@@ -1129,7 +1129,7 @@ function chartCard(title, node, opts = {}) {
   const card = el('div', undefined, 'chart-card');
   const head = el('div', undefined, 'chart-head');
   head.append(el('h3', title));
-  if (opts.value && !String(opts.value).trim().startsWith('ka.')) head.append(el('b', opts.value));
+  if (opts.value) head.append(el('b', opts.value));
   card.append(head, node);
   if (opts.legend) card.append(opts.legend);
   if (opts.note) card.append(el('p', opts.note, 'note'));
@@ -1863,9 +1863,14 @@ function renderHome() {
         {name:'Kumulatiivinen keskiarvo',color:'#ffcf40',dashed:true},
         {name:'Peräkkäisten päivien otteluväli',color:'#ffffff'}
       ], 3);
+      const averageText = chosen.map(m => {
+        const values = arr.map(m.value).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
+        const mean = avg(values);
+        return mean == null ? null : `ka. ${m.name} ${m.unit === '%' ? pct(mean) : nf(mean, 1)}`;
+      }).filter(Boolean).join(' · ');
       plot.append(chartCard('Ottelukohtainen vertailu · suhteutettu asteikko 0–100',
         multiLineChart({labels,dates,highlightAdjacentDays:true,min:0,max:100,series,height:300,
-          avgLine:true,dotColors:arr.map(gameResultColor)}), {legend}));
+          avgLine:true,dotColors:arr.map(gameResultColor)}), {value:averageText,legend}));
     };
     select.addEventListener('change',draw);
     wrap.append(title,help,select,plot);
