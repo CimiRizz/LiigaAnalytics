@@ -1350,6 +1350,12 @@ function shotMapCard(scopeLabel, opts) {
   });
   venueSel.append(og);
   headCtrl.append(venueSel);
+  /* erävalinta kaukalokartalle */
+  const periodSel = el('select');
+  periodSel.id = 'shotPeriodPick';
+  [['all', 'Kaikki erät'], ['1', '1. erä'], ['2', '2. erä'], ['3', '3. erä'], ['4', 'Jatkoaika']];
+    .forEach(([v, t]) => { const op = el('option', t); op.value = v; periodSel.append(op); });
+  headCtrl.append(periodSel);
   head.append(headCtrl);
   card.append(head);
 
@@ -1374,7 +1380,9 @@ function shotMapCard(scopeLabel, opts) {
     }
     if (!oneGame && window_ !== 'kaikki') arr = arr.slice(0, Number(window_));
     const all = shotsOf(arr, {teamId: o.teamId, player: o.player});
-    const pts = all.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
+    const period = periodSel.value;
+    const periodShots = period === 'all' ? all : all.filter(p => Number(p.period) === Number(period));
+    const pts = periodShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
     rinkBox.replaceChildren(rink(pts, {kinds, noHeat: !heatOn}));
     const goals = pts.filter(p => p.goal).length;
     const saved = pts.filter(p => p.saved && !p.blocked).length;
@@ -1406,6 +1414,8 @@ function shotMapCard(scopeLabel, opts) {
   card.append(rinkBox, chips, legend);
   venueSel.addEventListener('change', paint);
   venueSel.onchange = paint;
+  periodSel.addEventListener('change', paint);
+  periodSel.onchange = paint;
   card.append(el('p', 'Lähde: liiga.fi kaukalokartat – jokaisen laukauksen sijainti, laukaisija ja blokkaaja.', 'note'));
   paint();
   return card;
