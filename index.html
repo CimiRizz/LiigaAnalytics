@@ -2026,6 +2026,8 @@ function renderHome() {
     const select = el('select');
     select.multiple = true;
     select.size = 5;
+    select.style.width = '100%';
+    select.style.maxWidth = '600px';
     select.setAttribute('aria-label', 'Valitse vertailtavat joukkueen tilastot');
     TEAM_METRICS.forEach(m => {
       const o = el('option', m.name + (m.unit === '%' ? ' (%)' : ' (' + m.unit + ')'));
