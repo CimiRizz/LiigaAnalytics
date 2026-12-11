@@ -926,7 +926,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null, dates = [], highlightAdjacentDays = false, dotsOnTop = false}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -990,9 +990,19 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
       if (v == null) return;
       path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
       started = true;
-      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color, stroke: color, 'stroke-width': 1.2}));
     });
     if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color, 'stroke-width': 2.2}));
+    if (!dotsOnTop) s.values.forEach((v, i) => {
+      if (v == null) return;
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color, stroke: color, 'stroke-width': 1.2}));
+    });
+  });
+  if (dotsOnTop) series.forEach((s, si) => {
+    const color = s.color || SERIES[si % SERIES.length];
+    s.values.forEach((v, i) => {
+      if (v == null) return;
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color, stroke: color, 'stroke-width': 1.2}));
+    });
   });
   /* oikean reunan asteikko: sama 0–100 % skaala peilattuna */
   if (mirror) {
@@ -1955,7 +1965,7 @@ function renderHome() {
                            {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], 3)})]);
     cards.push(['goals', chartCard('Tehdyt ja päästetyt maalit',
       multiLineChart({labels: gameNumbers, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
-        integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: '#39ff14', avg: true, avgColor: '#137a3a'},
+        integerTicks: true, dotColors: arr.map(gameResultColor), dotsOnTop: true, series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: '#39ff14', avg: true, avgColor: '#137a3a'},
                  {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: '#ff3030', avg: true, avgColor: '#8b1e2d'}], height: 210}),
       {value: `ka. Tehdyt ${nf(avg(arr.map(g => g.goalsFor)))} · ka. Päästetyt ${nf(avg(arr.map(g => g.goalsAgainst)))}`, 
        legend: legendLine([{name: 'Tehdyt maalit', color: '#39ff14'},
