@@ -1996,7 +1996,8 @@ function renderHome() {
       multiLineChart({labels: gameNumbers, min: 25, max: 75, dotColors: arr.map(gameResultColor),
         series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
                  {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#ff9f43', avg: true}], height: 210}),
-      {legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}], null, true)})]);
+      {value: `ka. CF% ${pct(avg(arr.map(g => g.corsiPct)))} · ka. 5v5 CF% ${pct(avg(arr.map(g => g.corsiEvPct)))}`,
+       legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}], null, true)})]);
     cards.push(['corsiDiff', chartCard('Corsi +/− (kpl, omat − vastustajan yritykset)',
       corsiBars({values: arr.map(g => g.corsiDiff), labels: gameNumbers, height: 210,
         onPick: i => goTo('ottelut', {game: arr[i].id}), dotColors: arr.map(gameResultColor)}),
