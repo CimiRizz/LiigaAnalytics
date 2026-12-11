@@ -979,7 +979,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     svg.append(svgEl('text', {x: L + w, y: T + 12 + si * 15, 'text-anchor': 'end',
       fill: '#ffcf40',
       style: 'font-size:11.5px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'},
-      `${sr.name} ka. ${nf(mean, 1)}`));
+      `ka. ${sr.name} ${nf(mean, 1)}`));
   });
   series.forEach((s, si) => {
     const color = s.color || SERIES[si % SERIES.length];
@@ -1932,7 +1932,7 @@ function renderHome() {
         color: COLD, height: 280, dotColors: arr.map(gameResultColor),
         avgLine: true, avgLabel: 'ka. ', avgColor: '#ffcf40', avgOnTop: true,
         yFmt: v => nf(v, 0), yTicks: [40, 50, 60]}),
-      {value: pct(avg(arr.map(g => g.possession))),
+      {value: `ka. ${pct(avg(arr.map(g => g.possession)))}`, 
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
                            {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
@@ -1944,7 +1944,7 @@ function renderHome() {
         color: '#55b9ff', height: 210, yFmt: v => nf(v, 0),
         yTicks: [15, 30, 45, 60, 75], dotColors: arr.map(gameResultColor),
         avgLine: true, avgLabel: 'ka. ', avgColor: '#ffcf40'}),
-      {value: nf(avg(arr.map(g => g.shots))),
+      {value: `ka. ${nf(avg(arr.map(g => g.shots)))}`, 
        legend: legendLine([{name: 'Laukaukset', color: '#55b9ff'},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
                            {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
@@ -1954,7 +1954,7 @@ function renderHome() {
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
                  {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: BAD, avg: true}], height: 210}),
-      {value: `Tehdyt ka. ${nf(avg(arr.map(g => g.goalsFor)))} · Päästetyt ka. ${nf(avg(arr.map(g => g.goalsAgainst)))}`,
+      {value: `ka. Tehdyt ${nf(avg(arr.map(g => g.goalsFor)))} · ka. Päästetyt ${nf(avg(arr.map(g => g.goalsAgainst)))}`, 
        legend: legendLine([{name: 'Tehdyt maalit', color: GOLD},
                            {name: 'Tehdyt (kum. ka.)', color: GOLD, dashed: true},
                            {name: 'Päästetyt maalit', color: BAD},
@@ -1962,7 +1962,7 @@ function renderHome() {
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
       lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels, color: '#55b9ff', height: 210,
         yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}),
-      {value: pct(avg(arr.map(g => g.faceoffPct))),
+      {value: `ka. ${pct(avg(arr.map(g => g.faceoffPct)))}`, 
        legend: legendLine([{name: 'Aloitusvoitot', color: '#55b9ff'},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true}])})]);
     cards.push(['pp', chartCard('Ylivoima ja alivoima (kpl / ottelu)',
@@ -1981,7 +1981,7 @@ function renderHome() {
     cards.push(['corsiDiff', chartCard('Corsi +/− (kpl, omat − vastustajan yritykset)',
       corsiBars({values: arr.map(g => g.corsiDiff), labels, height: 210,
         onPick: i => goTo('ottelut', {game: arr[i].id}), dotColors: arr.map(gameResultColor)}),
-      {value: signed(avg(arr.map(g => g.corsiDiff)), 1),
+      {value: `ka. ${signed(avg(arr.map(g => g.corsiDiff)), 1)}`, 
        legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
                            {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])})]);
     cards.push(['form', chartCard('Ottelupisteet',
