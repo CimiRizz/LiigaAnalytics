@@ -2282,7 +2282,7 @@ function matchAnalysisCard() {
            ja kaikki erät näytetään yhdessä kartassa. */
         const normalizedOpponentShots = normalizeShotsToRight([g], opponentShots, g.teamId || TEAM_ID)
           .filter(p => Number(p.x) <= RINK.w / 2);
-        rinkWrap.append(rink(normalizedOpponentShots));
+        rinkWrap.append(rink(normalizedOpponentShots, {opponentAttack: true}));
         pane.append(chartCard('Vastustajan laukaukset KalPan päätyyn (kaikki erät)', rinkWrap,
           {legend: shotLegend()}));
         pane.append(el('p', 'Kartassa näkyvät vain KalPan puolustuspäähän suuntautuneet vastustajan laukaukset. Kaikki erät on summattu samaan kaukalokuvaan.', 'note'));
@@ -3018,10 +3018,14 @@ function rink(points, opts) {
     });
   }
   /* Kaikkien karttojen yhteinen hyökkäyssuunta. */
-  const attackLabel = svgEl('text', {x: X(blueL - .35), y: Y(LH / 2), 'text-anchor': 'end',
+  const opponentAttack = !!(opts && opts.opponentAttack);
+  const attackLabel = svgEl('text', {
+    x: X(opponentAttack ? LW - blueL + .35 : blueL - .35),
+    y: Y(LH / 2),
+    'text-anchor': opponentAttack ? 'start' : 'end',
     'font-size': 10, 'font-weight': 700, fill: '#111827',
     stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke'});
-  attackLabel.textContent = 'KALPA HYÖKKÄÄ →';
+  attackLabel.textContent = opponentAttack ? 'VASTUSTAJA HYÖKKÄÄ ←' : 'KALPA HYÖKKÄÄ →';
   svg.append(attackLabel);
   /* pisteet: maali = kultainen, torjuttu = vihreä reunus,
      blokattu = sininen reunus, ohilaukaus = valkoinen reunus.
