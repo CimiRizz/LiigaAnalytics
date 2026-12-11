@@ -744,6 +744,10 @@ function gamePoints(g) {
   return (g.ending === 'RT' || !g.ending) ? 0 : 1;
 }
 
+function gameResultColor(g) {
+  return ({3: '#39ff14', 2: '#137a3a', 1: '#8b1e2d', 0: '#ff3030'})[gamePoints(g)];
+}
+
 function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColors = null, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
                     yFmt = null, zeroLine = false, yTicks = null, avgFmt = null}) {
@@ -811,7 +815,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
 }
 
 /* Corsi +/− pylväsgraafi: nollaviiva keskellä, pylväät ylös (+) ja alas (−) */
-function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, yFmt = null, onPick = null}) {
+function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, yFmt = null, onPick = null, dotColors = null}) {
   const W = 640, H = height, L = 40, R = 14, T = 16, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -857,7 +861,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
       svg.append(hit);
     }
     const bar = svgEl('rect', {x: x, y: yy, width: bw * 0.56, height: bh, rx: 2,
-      fill: v >= 0 ? color : badColor, opacity: v >= 0 ? '.9' : '.85'});
+      fill: dotColors?.[i] || (v >= 0 ? color : badColor), opacity: '.95'});
     if (onPick) bar.setAttribute('class', 'bar');
     svg.append(bar);
   });
@@ -882,7 +886,7 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
   return svg;
 }
 
-function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false}) {
+function multiLineChart({series, min, max, labels, height = 260, avgLine = false, mirror = false, integerTicks = false, dotColors = null}) {
   const W = 640, H = height, L = 40, R = mirror ? 40 : 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -929,7 +933,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
       if (v == null) return;
       path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
       started = true;
-      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 3, fill: color}));
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color, stroke: color, 'stroke-width': 1.2}));
     });
     if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color, 'stroke-width': 2.2}));
   });
@@ -1846,20 +1850,21 @@ function renderHome() {
     cards.push(['rate', chartCard('Luisteluteho (m/min)',
       lineChart({values: arr.map(g => teamRate([g])), min: 210, max: 270, labels, height: 210,
         color: '#55b9ff',
-        dotColors: arr.map(g => ({3: '#39ff14', 2: '#137a3a', 1: '#8b1e2d', 0: '#ff3030'}[gamePoints(g)]))}),
+        dotColors: arr.map(gameResultColor)}),
       {value: nf(teamRate(arr))})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65, labels, color: COLD, height: 280,
+        dotColors: arr.map(gameResultColor),
         avgLine: true, avgLabel: 'kum. ka. ', yFmt: v => nf(v, 0), yTicks: [40, 50, 60]}),
       {value: pct(avg(arr.map(g => g.possession))),
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
                            {name: 'Kumulatiivinen keskiarvo', color: GREY, dashed: true}])})]);
     cards.push(['shots', chartCard('Laukaukset',
       lineChart({values: arr.map(g => g.shots), min: 0, max: Math.max(40, ...arr.map(g => g.shots || 0)),
-        labels, color: '#e6e6e6', height: 210}), {value: nf(avg(arr.map(g => g.shots)))})]);
+        labels, color: '#e6e6e6', height: 210, dotColors: arr.map(gameResultColor)}), {value: nf(avg(arr.map(g => g.shots)))})]);
     cards.push(['goals', chartCard('Maalit ja päästetyt maalit (ka.)',
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
-        integerTicks: true, series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
+        integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
                  {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: BAD, avg: true}], height: 210}),
       {value: `Tehdyt ka. ${nf(avg(arr.map(g => g.goalsFor)))} · Päästetyt ka. ${nf(avg(arr.map(g => g.goalsAgainst)))}`,
        legend: legendLine([{name: 'Tehdyt maalit', color: GOLD},
@@ -1868,28 +1873,29 @@ function renderHome() {
                            {name: 'Päästetyt (kum. ka.)', color: BAD, dashed: true}])})]);
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
       lineChart({values: arr.map(g => g.faceoffPct), min: 0, max: 100, labels, color: GOOD, height: 210,
-        yFmt: v => nf(v, 0)}), {value: pct(avg(arr.map(g => g.faceoffPct)))})]);
+        yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}), {value: pct(avg(arr.map(g => g.faceoffPct)))})]);
     cards.push(['pp', chartCard('Ylivoima ja alivoima (kpl / ottelu)',
       multiLineChart({labels, min: 0, max: Math.max(3, ...arr.map(g => Math.max(g.pp || 0, g.sh || 0))),
-        series: [{name: 'YV', values: arr.map(g => g.pp), color: GOLD, avg: true},
+        dotColors: arr.map(gameResultColor), series: [{name: 'YV', values: arr.map(g => g.pp), color: GOLD, avg: true},
                  {name: 'AV', values: arr.map(g => g.sh), color: COLD, avg: true}], height: 210}),
       {legend: legendLine([{name: 'Ylivoima', color: GOLD},
                            {name: 'Ylivoima (kum. ka.)', color: GOLD, dashed: true},
                            {name: 'Alivoima', color: COLD},
                            {name: 'Alivoima (kum. ka.)', color: COLD, dashed: true}])})]);
     cards.push(['corsi', chartCard('CF% ja 5v5 CF%',
-      multiLineChart({labels, min: 0, max: 100,
+      multiLineChart({labels, min: 0, max: 100, dotColors: arr.map(gameResultColor),
         series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
                  {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#ff9f43', avg: true}], height: 210}),
       {legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}])})]);
     cards.push(['corsiDiff', chartCard('Corsi +/− (kpl, omat − vastustajan yritykset)',
       corsiBars({values: arr.map(g => g.corsiDiff), labels, height: 210,
-        onPick: i => goTo('ottelut', {game: arr[i].id})}),
+        onPick: i => goTo('ottelut', {game: arr[i].id}), dotColors: arr.map(gameResultColor)}),
       {value: signed(avg(arr.map(g => g.corsiDiff)), 1),
        legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
                            {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}])})]);
     cards.push(['form', chartCard('Ottelupisteet',
       lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels, color: GOLD, height: 210,
+        dotColors: arr.map(gameResultColor),
         avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0), avgFmt: v => nf(v, 1)}),
       {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} p · ${arr.filter(g => g.won).length}–${arr.filter(g => !g.won).length}`,
        legend: legendLine([{name: '3 = RT-voitto', color: GOLD},
