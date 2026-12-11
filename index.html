@@ -2007,10 +2007,10 @@ function renderHome() {
                            {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'}], null, true)})]);
     cards.push(['corsi', chartCard('CF% ja 5v5 CF%',
       multiLineChart({labels: gameNumbers, dates, highlightAdjacentDays: true, min: 25, max: 75, dotColors: arr.map(gameResultColor),
-        series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#b07cff', avg: true},
-                 {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#ff9f43', avg: true}], height: 210}),
+        series: [{name: 'CF%', values: arr.map(g => g.corsiPct), color: '#55b9ff', avg: true},
+                 {name: '5v5 CF%', values: arr.map(g => g.corsiEvPct), color: '#1e40af', avg: true}], height: 210}),
       {value: `ka. CF% ${pct(avg(arr.map(g => g.corsiPct)))} · ka. 5v5 CF% ${pct(avg(arr.map(g => g.corsiEvPct)))}`,
-       legend: legendLine([{name: 'CF% (ka.)', color: '#b07cff'}, {name: '5v5 CF% (ka.)', color: '#ff9f43'}], null, true)})]);
+       legend: legendLine([{name: 'CF%', color: '#55b9ff'}, {name: '5v5 CF%', color: '#1e40af'}], null, true)})]);
     cards.push(['corsiDiff', chartCard('Corsi +/− (kpl, omat − vastustajan yritykset)',
       corsiBars({values: arr.map(g => g.corsiDiff), labels: gameNumbers, dates, highlightAdjacentDays: true, height: 210,
         onPick: i => goTo('ottelut', {game: arr[i].id}), dotColors: arr.map(gameResultColor)}),
