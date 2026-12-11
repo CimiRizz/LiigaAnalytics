@@ -1930,7 +1930,7 @@ function renderHome() {
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
                            {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
                            {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
-                           {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}])})]);
+                           {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], 3)})]);
     cards.push(['goals', chartCard('Maalit ja päästetyt maalit (ka.)',
       multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: GOLD, avg: true},
