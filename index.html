@@ -2648,35 +2648,51 @@ function renderCompare() {
     const labels = chosen.map(p => p.name);
     const vals = chosen.map(p => (m.get(p.key) || {})[metric] || 0);
     const max = Math.max(1, ...vals.map(v => v || 0));
-    const W = 760, H = 320, L = 46, T = 22, B = 88, R = 20;
+    const W = 760, H = 320, L = metric === 'points' ? 150 : 46, T = 22, B = metric === 'points' ? 34 : 88, R = 20;
     const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart'});
     const w = W - L - R, h = H - T - B, bw = w / chosen.length;
     const mean = avg(vals);
     const fmtV = v => metric === 'points' ? nf(Math.round(v || 0), 0) : nf(v, Math.abs(v) >= 100 ? 1 : 2);
     vals.forEach((v, i) => {
-      const x = L + bw * i + bw * 0.2, barW = bw * 0.6;
       if (metric === 'points') {
-        /* Pisteet esitetään yhtenäisinä vertikaalisina palkkeina. */
-        const bh = Math.max(2, h * ((v || 0) / max)), yy = T + h - bh;
-        svg.append(svgEl('rect', {x, y: yy, width: barW, height: bh, rx: 4, fill: GOLD}));
-        svg.append(svgEl('text', {x: x + barW / 2, y: Math.max(T + 16, yy - 8), 'text-anchor': 'middle',
-          fill: '#000080', style: 'font-weight:900;font-size:15px'}, fmtV(v)));
-      }else {
+        /* Kokonaispisteet vaakapalkkina: maalit ja syötöt pinottuina. */
+        const player = m.get(chosen[i].key) || {};
+        const goals = player.goals || 0, assists = player.assists || 0;
+        const rowH = h / chosen.length, barH = Math.min(24, rowH * 0.58);
+        const y = T + rowH * i + (rowH - barH) / 2;
+        const goalW = w * (goals / max), assistW = w * (assists / max);
+        svg.append(svgEl('text', {x: L - 10, y: y + barH / 2 + 5, 'text-anchor': 'end', fill: '#000080',
+          style: 'font-weight:700;font-size:12px'}, labels[i].length > 20 ? labels[i].slice(0, 19) + '…' : labels[i]));
+        if (goalW > 0) svg.append(svgEl('rect', {x: L, y, width: goalW, height: barH, rx: 3, fill: GOLD}));
+        if (assistW > 0) svg.append(svgEl('rect', {x: L + goalW, y, width: assistW, height: barH, rx: 3, fill: COLD}));
+        svg.append(svgEl('text', {x: Math.min(L + w - 2, L + w * (v / max) + 7), y: y + barH / 2 + 5,
+          'text-anchor': L + w * (v / max) + 7 > L + w ? 'end' : 'start', fill: '#000080',
+          style: 'font-weight:900;font-size:13px'}, fmtV(v)));
+      } else {
+        const x = L + bw * i + bw * 0.2, barW = bw * 0.6;
         const bh = Math.max(2, h * ((v || 0) / max)), yy = T + h - bh;
         const color = SERIES[i % SERIES.length];
         svg.append(svgEl('rect', {x, y: yy, width: barW, height: bh, rx: 4, fill: color}));
         svg.append(svgEl('text', {x: x + barW / 2, y: yy + Math.min(bh - 8, 20), 'text-anchor': 'middle',
           fill: '#000080', style: 'font-weight:900;font-size:13px'}, fmtV(v)));
+        const name = labels[i];
+        svg.append(svgEl('text', {x: x + barW / 2, y: H - 16, 'text-anchor': 'middle'}, name.length > 14 ? name.slice(0, 13) + '…' : name));
       }
-      const name = labels[i];
-      svg.append(svgEl('text', {x: x + barW / 2, y: H - 16, 'text-anchor': 'middle'}, name.length > 14 ? name.slice(0, 13) + '…' : name));
     });
     if (mean != null) {
-      const yy = T + h - h * (mean / max);
-      svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, stroke: '#e8e8e8', 'stroke-width': 1.4,
-        'stroke-dasharray': '6 4'}));
-      svg.append(svgEl('text', {x: L + w, y: yy - 6, 'text-anchor': 'end', fill: '#000080',
-        style: 'font-size:12px;font-weight:800'}, `ka. ${metric === 'points' ? nf(Math.round(mean), 0) : nf(mean, 2)}`));
+      if (metric === 'points') {
+        const xx = L + w * (mean / max);
+        svg.append(svgEl('line', {x1: xx, y1: T, x2: xx, y2: T + h, stroke: '#e8e8e8', 'stroke-width': 1.4,
+          'stroke-dasharray': '6 4'}));
+        svg.append(svgEl('text', {x: Math.min(L + w - 2, xx + 5), y: T + 12, 'text-anchor': 'start', fill: '#000080',
+          style: 'font-size:12px;font-weight:800'}, `ka. ${nf(Math.round(mean), 0)}`));
+      } else {
+        const yy = T + h - h * (mean / max);
+        svg.append(svgEl('line', {x1: L, y1: yy, x2: L + w, y2: yy, stroke: '#e8e8e8', 'stroke-width': 1.4,
+          'stroke-dasharray': '6 4'}));
+        svg.append(svgEl('text', {x: L + w, y: yy - 6, 'text-anchor': 'end', fill: '#000080',
+          style: 'font-size:12px;font-weight:800'}, `ka. ${nf(mean, 2)}`));
+      }
     }
     chartBox.append(svg);
     /* palkkikuvan otsikko: mittarin nimi ja aikaväli */
