@@ -794,7 +794,7 @@ function gameResultColor(g) {
 
 function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColors = null, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
-                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null, highlightAdjacentDays = false, dates = [], avgOnTop = false}) {
+                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null, highlightAdjacentDays = false, dates = [], avgOnTop = false, missingAsInterpolatedDot = false}) {
   const W = 640, H = height, L = 40, R = 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -865,6 +865,17 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     started = true;
   });
   if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
+  /* Puuttuva aloitusdata merkitään mustalla pisteellä kahden lähimmän tunnetun arvon puoliväliin. */
+  if (missingAsInterpolatedDot) values.forEach((v, i) => {
+    if (v != null) return;
+    let before = i - 1, after = i + 1;
+    while (before >= 0 && values[before] == null) before--;
+    while (after < values.length && values[after] == null) after++;
+    if (before < 0 || after >= values.length) return;
+    const midpoint = (values[before] + values[after]) / 2;
+    svg.append(svgEl('circle', {cx: x(i), cy: y(midpoint), r: 5.8, fill: '#000000',
+      stroke: '#ffffff', 'stroke-width': 1.8}));
+  });
   /* Ottelukohtaiset tulospisteet aina päällimmäiseksi. */
   if (dots) values.forEach((v, i) => {
     if (v == null) return;
@@ -2029,7 +2040,7 @@ function renderHome() {
                            {name: 'Päästetyt maalit', color: '#8b1e2d'},
                            {name: 'Päästetyt (kum. ka.)', color: '#ff3030', dashed: true}], null, true)})]);
     cards.push(['faceoff', chartCard('Aloitusvoitot (%)',
-      lineChart({values: arr.map(g => g.faceoffWins == null ? null : g.faceoffPct), min: 0, max: 100, labels: gameNumbers, dates, highlightAdjacentDays: true, color: '#55b9ff', height: 210,
+      lineChart({values: arr.map(g => g.faceoffWins == null ? null : g.faceoffPct), min: 0, max: 100, labels: gameNumbers, dates, highlightAdjacentDays: true, missingAsInterpolatedDot: true, color: '#55b9ff', height: 210,
         yFmt: v => nf(v, 0), dotColors: arr.map(gameResultColor)}),
       {value: `ka. ${pct(avg(arr.map(g => g.faceoffWins == null ? null : g.faceoffPct)))}`, 
        legend: legendLine([{name: 'Aloitusvoitot', color: '#55b9ff'},
