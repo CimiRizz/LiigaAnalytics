@@ -750,7 +750,7 @@ function gameResultColor(g) {
 
 function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColors = null, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
-                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null}) {
+                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null, highlightAdjacentDays = false, dates = []}) {
   const W = 640, H = height, L = 40, R = 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -786,6 +786,19 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     if (dots) svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color}));
   });
   if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
+  /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
+  if (highlightAdjacentDays) {
+    for (let i = 1; i < values.length; i++) {
+      if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
+      const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
+      const curr = Date.parse(dates[i] + 'T00:00:00Z');
+      if (Number.isFinite(prev) && Number.isFinite(curr) && curr - prev === 86400000) {
+        svg.append(svgEl('line', {x1: x(i - 1), y1: y(values[i - 1]), x2: x(i), y2: y(values[i]),
+          stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round',
+          opacity: '.95', 'vector-effect': 'non-scaling-stroke'}));
+      }
+    }
+  }
   /* Piirrä kumulatiivinen keskiarvo vasta varsinaisen käyrän jälkeen,
      jotta katkoviiva ja sen tunniste erottuvat varmasti myös päällekkäisissä kohdissa. */
   const cum = cumulativeAvg(values);
@@ -1846,12 +1859,21 @@ function renderHome() {
   const buildCharts = (arr) => {
     /* graafeissa vanhin ottelu vasemmalla, uusin oikealla */
     const labels = labelDates(arr);
+    const gameNumbers = arr.map((g, i) => String(i + 1));
+    const dates = arr.map(g => g.iso);
     const cards = [];
     cards.push(['rate', chartCard('Luisteluteho (m/min)',
-      lineChart({values: arr.map(g => teamRate([g])), min: 215, max: 260, labels, height: 210,
-        color: '#55b9ff',
+      lineChart({values: arr.map(g => teamRate([g])), min: 215, max: 260, labels: gameNumbers, dates,
+        highlightAdjacentDays: true, height: 210, color: '#55b9ff',
         dotColors: arr.map(gameResultColor)}),
-      {value: nf(teamRate(arr))})]);
+      {value: nf(teamRate(arr)),
+       legend: legendLine([{name: 'Luisteluteho', color: '#55b9ff'},
+                           {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
+                           {name: 'Peräkkäisten päivien otteluväli', color: '#ffffff'},
+                           {name: '3 p', color: '#39ff14'},
+                           {name: '2 p', color: '#137a3a'},
+                           {name: '1 p', color: '#8b1e2d'},
+                           {name: '0 p', color: '#ff3030'}])})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65, labels, color: COLD, height: 280,
         dotColors: arr.map(gameResultColor),
