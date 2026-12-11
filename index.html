@@ -752,7 +752,7 @@ function gameResultColor(g) {
 
 function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColors = null, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
-                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null, highlightAdjacentDays = false, dates = []}) {
+                    yFmt = null, zeroLine = false, yTicks = null, avgFmt = null, highlightAdjacentDays = false, dates = [], avgOnTop = false}) {
   const W = 640, H = height, L = 40, R = 14, T = 14, B = 32;
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img'});
   const w = W - L - R, h = H - T - B;
@@ -783,7 +783,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
   /* Keskiarvo piirretään ensin taustalle, jotta ottelukohtainen käyrä ja pisteet jäävät etualalle. */
   const cum = cumulativeAvg(values);
   const mean = cum.length ? cum[cum.length - 1] : null;
-  if (avgLine && mean != null) {
+  if (avgLine && mean != null && !avgOnTop) {
     /* Piirrä keskiarvo erillisinä SVG-viivasegmentteinä:
        näin CSS:n path-tyylit eivät voi peittää käyrää. */
     let previous = null;
@@ -829,6 +829,25 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 5.2, fill: dotColors?.[i] || color,
       stroke: '#101820', 'stroke-width': 1.8}));
   });
+  /* Tarvittaessa keskiarvo piirretään päällimmäiseksi, jos ottelukäyrä peittää sen. */
+  if (avgLine && mean != null && avgOnTop) {
+    let previous = null;
+    cum.forEach((v, i) => {
+      if (v == null) { previous = null; return; }
+      if (previous) {
+        const segment = {x1: x(previous.i), y1: y(previous.v), x2: x(i), y2: y(v),
+          'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke'};
+        svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 10, opacity: '.98'}));
+        svg.append(svgEl('line', {...segment, stroke: '#ffcf40', 'stroke-width': 6.5,
+          'stroke-dasharray': '10 5', opacity: '1'}));
+      }
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 5.2, fill: '#ffcf40',
+        stroke: '#101820', 'stroke-width': 2}));
+      previous = {i, v};
+    });
+    svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffcf40',
+      style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
+  }
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
     {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
   return svg;
@@ -1911,7 +1930,7 @@ function renderHome() {
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65,
         labels: gameNumbers, dates, highlightAdjacentDays: true,
         color: COLD, height: 280, dotColors: arr.map(gameResultColor),
-        avgLine: true, avgLabel: 'kum. ka. ', avgColor: '#ffcf40',
+        avgLine: true, avgLabel: 'kum. ka. ', avgColor: '#ffcf40', avgOnTop: true,
         yFmt: v => nf(v, 0), yTicks: [40, 50, 60]}),
       {value: pct(avg(arr.map(g => g.possession))),
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
