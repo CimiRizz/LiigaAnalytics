@@ -842,7 +842,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
         stroke: '#101820', 'stroke-width': 2}));
       previous = {i, v};
     });
-    svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffcf40',
+    svg.append(svgEl('text', {x: L + w, y: T + 13, 'text-anchor': 'end', fill: '#ffcf40',
       style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
   }
   /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
@@ -898,7 +898,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
         stroke: '#101820', 'stroke-width': 2}));
       previous = {i, v};
     });
-    svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffcf40',
+    svg.append(svgEl('text', {x: L + w, y: T + 13, 'text-anchor': 'end', fill: '#ffcf40',
       style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
   }
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
@@ -2032,7 +2032,7 @@ function renderHome() {
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65,
         labels: gameNumbers, dates, highlightAdjacentDays: true,
         color: COLD, height: 280, dotColors: arr.map(gameResultColor),
-        avgLine: true, avgLabel: 'ka. ', avgColor: '#ffcf40', avgOnTop: true,
+        avgLine: true, avgLabel: 'ka. ', avgColor: '#ffcf40', avgFmt: v => pct(v), avgOnTop: true,
         yFmt: v => nf(v, 0), yTicks: [40, 50, 60]}),
       {value: `ka. ${pct(avg(arr.map(g => g.possession)))}`, 
        legend: legendLine([{name: 'Kiekonhallinta', color: COLD},
@@ -2045,7 +2045,7 @@ function renderHome() {
         labels: gameNumbers, dates, highlightAdjacentDays: true,
         color: '#55b9ff', height: 210, yFmt: v => nf(v, 0),
         yTicks: [15, 30, 45, 60, 75], dotColors: arr.map(gameResultColor),
-        avgLine: true, avgLabel: 'ka. ', avgColor: '#ffcf40'}),
+        avgLine: true, avgLabel: 'ka. ', avgColor: '#ffcf40', avgFmt: v => pct(v)}),
       {value: `ka. ${nf(avg(arr.map(g => g.shots)))}`, 
        legend: legendLine([{name: 'Laukaukset', color: '#55b9ff'},
                            {name: 'Kumulatiivinen keskiarvo', color: '#ffcf40', dashed: true},
