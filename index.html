@@ -3013,7 +3013,7 @@ function rink(points, opts) {
   /* Kaikkien karttojen yhteinen hyökkäyssuunta. */
   const opponentAttack = !!(opts && opts.opponentAttack);
   const attackLabel = svgEl('text', {
-    x: X(opponentAttack ? LW - endSpotX : endSpotX),
+    x: X(opponentAttack ? LW - endSpotX + 3.5 : endSpotX),
     y: Y(LH / 2),
     'text-anchor': opponentAttack ? 'end' : 'start',
     'font-size': 10, 'font-weight': 700, fill: '#111827',
