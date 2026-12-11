@@ -1315,7 +1315,7 @@ function shotLegend(onChange) {
   heat.append(hi, document.createTextNode('Lämpö = laukauksia'));
   heat.onclick = () => {
     heat.on = !heat.on;
-    heat.setAttribute('aria-pressed', heat.on ? 'false' : 'true');
+    heat.setAttribute('aria-pressed', heat.on ? 'true' : 'false');
     if (onChange) onChange([...active]);
   };
   heat.on = true;
@@ -2983,7 +2983,7 @@ function shotsOf(arr, opts) {
     if (o.player != null && Number(s.s) !== Number(o.player) && Number(s.b) !== Number(o.player)) return;
     out.push({x: s.x, y: s.y, goal: s.e === 'GOAL', saved: s.e === 'GOALIE_BLOCKED' || s.e === 'PLAYER_BLOCKED',
       blocked: s.e === 'PLAYER_BLOCKED', missed: s.e === 'MISSED', period: s.p, time: s.t, xg: s.x_g,
-      shooter: s.s, blocker: s.b, sit: s.sit || ''});
+      shooter: s.s, blocker: s.b, sit: s.sit || s.type || ''});
   }));
   return out;
 }
