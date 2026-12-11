@@ -1954,7 +1954,7 @@ function renderHome() {
                            {name: '3 p', color: '#39ff14', marker: true}, {name: '2 p', color: '#137a3a', marker: true},
                            {name: '1 p', color: '#8b1e2d', marker: true}, {name: '0 p', color: '#ff3030', marker: true}], 3)})]);
     cards.push(['goals', chartCard('Tehdyt ja päästetyt maalit',
-      multiLineChart({labels, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
+      multiLineChart({labels: gameNumbers, min: 0, max: Math.max(6, ...arr.map(g => Math.max(g.goalsFor || 0, g.goalsAgainst || 0))),
         integerTicks: true, dotColors: arr.map(gameResultColor), series: [{name: 'Tehdyt', values: arr.map(g => g.goalsFor), color: '#39ff14', avg: true, avgColor: '#39ff14'},
                  {name: 'Päästetyt', values: arr.map(g => g.goalsAgainst), color: '#ff3030', avg: true, avgColor: '#ff3030'}], height: 210}),
       {value: `ka. Tehdyt ${nf(avg(arr.map(g => g.goalsFor)))} · ka. Päästetyt ${nf(avg(arr.map(g => g.goalsAgainst)))}`, 
