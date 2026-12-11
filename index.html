@@ -2872,33 +2872,6 @@ function rink(points, opts) {
   /* maaliviivat 4 m päätyrajasta, siniviivat 22,86 m päädystä */
   const goalL = 4, goalR = LW - 4, blueL = 22.86, blueR = LW - 22.86;
 
-  /* ---------- värjätty alue: tolpat → b-pisteet → siniviiva ---------- */
-  const posts = [LH / 2 - 0.9, LH / 2 + 0.9];  // tolpat 1,83 m maalin leveydestä
-  const foY = [6.05, LH - 6.05];               // b-pisteiden etäisyys laidasta 6,05 m
-  const foL = 17.23, foR = LW - 17.23;         // b-pisteet 17,23 m päädystä (= 6,77 m siniviivasta)
-  [0, 1].forEach(side => {
-    const gl = side === 0 ? goalL : goalR;
-    const fx = side === 0 ? foL : foR;
-    const bl = side === 0 ? blueL : blueR;
-    /* tolpat → lähimmät b-pisteet */
-    posts.forEach(py => {
-      const near = py < LH / 2 ? foY[0] : foY[1];
-      svg.append(svgEl('line', {x1: X(gl), y1: Y(py), x2: X(fx), y2: Y(near),
-        stroke: RED, 'stroke-width': 1.5, opacity: '.85'}));
-    });
-    /* b-pisteet → siniviiva kohtisuoraan */
-    foY.forEach(fy => svg.append(svgEl('line', {x1: X(fx), y1: Y(fy), x2: X(bl), y2: Y(fy),
-      stroke: RED, 'stroke-width': 1.5, opacity: '.85'})));
-    /* täytetty sektori tolppien ja b-pisteiden rajaamana */
-    svg.append(svgEl('path', {
-      d: `M${X(gl)} ${Y(posts[0])} L${X(fx)} ${Y(foY[0])} L${X(fx)} ${Y(foY[1])} L${X(gl)} ${Y(posts[1])} Z`,
-      fill: 'rgba(255,210,30,.18)', stroke: 'none'}));
-    /* sektorin jatko b-pisteiltä siniviivalle */
-    svg.append(svgEl('path', {
-      d: `M${X(fx)} ${Y(foY[0])} L${X(bl)} ${Y(foY[0])} L${X(bl)} ${Y(foY[1])} L${X(fx)} ${Y(foY[1])} Z`,
-      fill: 'rgba(255,210,30,.10)', stroke: 'none'}));
-  });
-
   /* ---------- kenttäviivat ---------- */
   svg.append(svgEl('line', {x1: X(LW / 2), y1: Y(0), x2: X(LW / 2), y2: Y(LH),
     stroke: RED, 'stroke-width': 2.5}));
@@ -2924,15 +2897,24 @@ function rink(points, opts) {
   /* ---------- maalialueet ja maalit ---------- */
   [0, 1].forEach(side => {
     const gl = side === 0 ? goalL : goalR;
-    const dir = side === 0 ? 1 : -1;           // maalialue kentälle päin
-    const depth = 1.22, half = 3.66;           // syvyys 1,22 m, puolileveys 3,66 m
+    const dir = side === 0 ? 1 : -1;
+    const creaseR = 1.8;                     // maalivahdin alueen säde 1,8 m
+    const postHalf = 0.915;                   // maalin leveys 1,83 m
+    const sweep = side === 0 ? 1 : 0;
+    /* Puoliympyrän muotoinen maalivahdin alue, suoraan maaliviivaan rajautuen. */
     svg.append(svgEl('path', {
-      d: `M${X(gl)} ${Y(LH / 2 - half)} H${X(gl + dir * depth)} V${Y(LH / 2 + half)} H${X(gl)}`,
-      fill: 'rgba(47,111,191,.12)', stroke: BLUE, 'stroke-width': 1.4}));
-    /* maali tolppineen */
+      d: `M${X(gl)} ${Y(LH / 2 - creaseR)} A${creaseR * S} ${creaseR * S} 0 0 ${sweep} ${X(gl)} ${Y(LH / 2 + creaseR)} Z`,
+      fill: 'rgba(47,111,191,.20)', stroke: BLUE, 'stroke-width': 1.6}));
+    /* Maaliverkko maaliviivan takana: kaareva takarunko ja ylä-/alaputket. */
+    const back = gl - dir * 0.85;
     svg.append(svgEl('path', {
-      d: `M${X(gl)} ${Y(LH / 2 - 0.9)} H${X(gl + dir * 1.2)} V${Y(LH / 2 + 0.9)} H${X(gl)}`,
-      fill: 'rgba(201,48,44,.15)', stroke: RED, 'stroke-width': 1.6}));
+      d: `M${X(gl)} ${Y(LH / 2 - postHalf)} L${X(back)} ${Y(LH / 2 - postHalf * .72)} A${0.95 * S} ${0.95 * S} 0 0 ${side === 0 ? 0 : 1} ${X(back)} ${Y(LH / 2 + postHalf * .72)} L${X(gl)} ${Y(LH / 2 + postHalf)}`,
+      fill: 'rgba(201,48,44,.08)', stroke: RED, 'stroke-width': 1.5}));
+    /* Tolpat näkyvät erillisinä punaisina päätepisteinä maaliviivalla. */
+    [LH / 2 - postHalf, LH / 2 + postHalf].forEach(py =>
+      svg.append(svgEl('circle', {cx: X(gl), cy: Y(py), r: 2.4, fill: RED, stroke: '#ffffff', 'stroke-width': .7})));
+    svg.append(svgEl('line', {x1: X(gl), y1: Y(LH / 2 - postHalf), x2: X(gl), y2: Y(LH / 2 + postHalf),
+      stroke: RED, 'stroke-width': 2.2}));
   });
 
   /* ---------- laukaukset ---------- */
