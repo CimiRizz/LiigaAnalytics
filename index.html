@@ -801,19 +801,6 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     svg.append(svgEl('text', {x: L + w, y: y(mean) - 8, 'text-anchor': 'end', fill: '#ffcf40',
       style: 'font-size:13px;font-weight:900;paint-order:stroke;stroke:#101820;stroke-width:3px'}, `${avgLabel}${(avgFmt || fmtY)(mean)}`));
   }
-  let path = '', started = false;
-  values.forEach((v, i) => {
-    if (v == null) return;
-    path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
-    started = true;
-  });
-  if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
-  /* Ottelukohtaiset tulospisteet aina päällimmäiseksi. */
-  if (dots) values.forEach((v, i) => {
-    if (v == null) return;
-    svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 5.2, fill: dotColors?.[i] || color,
-      stroke: '#101820', 'stroke-width': 1.8}));
-  });
   /* Korosta erikseen ottelut, jotka pelattiin peräkkäisinä kalenteripäivinä. */
   if (highlightAdjacentDays) {
     for (let i = 1; i < values.length; i++) {
@@ -827,6 +814,19 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
       }
     }
   }
+  let path = '', started = false;
+  values.forEach((v, i) => {
+    if (v == null) return;
+    path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
+    started = true;
+  });
+  if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
+  /* Ottelukohtaiset tulospisteet aina päällimmäiseksi. */
+  if (dots) values.forEach((v, i) => {
+    if (v == null) return;
+    svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 5.2, fill: dotColors?.[i] || color,
+      stroke: '#101820', 'stroke-width': 1.8}));
+  });
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
     {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
   return svg;
