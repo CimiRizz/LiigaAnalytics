@@ -298,7 +298,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .info-box ul{margin:6px 0 0;padding-left:18px}
 .info-box li{margin:2px 0}
 /* uudet: graafikortit, tilastolaatikot, linkit */
-.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .chart-grid.full{grid-template-columns:minmax(0,1fr)}
 /* pelaajan ottelukohtainen tarkka tilasto */
 .game-detail{margin-bottom:12px}
@@ -2708,7 +2708,11 @@ function renderCompare() {
   const tableBox = el('div');
   tableBox.style.cssText = 'margin-left:0;width:100%;min-width:0;box-sizing:border-box';
   card.append(tableBox);
-  /* rivi 2: palkkikuva vasemmalla, tutkakuva oikealla */
+  /* Laukaisukartat ennen graafeja ja tutkaprofiilia. */
+  const rinkWrap = el('div');
+  rinkWrap.className = 'chart-grid';
+  card.append(rinkWrap);
+  /* Palkkikuva ja tutkaprofiili omalla rivillään laukaisukarttojen jälkeen. */
   const duo = el('div', undefined, 'cmp-duo');
   const chartCardEl = el('div', undefined, 'chart-card');
   const chartHead = el('div', undefined, 'chart-head');
@@ -2719,9 +2723,6 @@ function renderCompare() {
   const radarCardEl = el('div', undefined, 'chart-card');
   duo.append(chartCardEl, radarCardEl);
   card.append(duo);
-  const rinkWrap = el('div');
-  rinkWrap.className = 'chart-grid';
-  card.append(rinkWrap);
 
   /* valitun aikavälin ottelut (uusin ensin -järjestyksessä) */
   const winVal = () => {
