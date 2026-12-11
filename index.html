@@ -1514,7 +1514,10 @@ function aggregateFor(arr) {
   });
 }
 
-const playerList = aggregateFor(games).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+// Maalivahdit lisätään erikseen ottelun maalivahtiyhteenvedoista alla.
+const playerList = aggregateFor(games)
+  .filter(p => !(p.is_goalie || p.isGoalie || /maalivahti|goalie|goalkeeper|^gk?$/.test(String(p.position || p.role || '').toLowerCase())))
+  .sort((a, b) => a.name.localeCompare(b.name, 'fi'));
 
 // Maalivahdit tulevat ottelun maalivahtiyhteenvedosta, eivät kenttäpelaajien listasta.
 // Otteludatassa Korhonen/MV Korhonen viittaa Rasmus Korhoseen (#35).
