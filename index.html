@@ -463,8 +463,8 @@ const sum = xs => xs.reduce((a, b) => a + (b || 0), 0);
 const cumulativeAvg = xs => {
   let total = 0, count = 0;
   return xs.map(v => {
-    if (v == null || !Number.isFinite(v)) return null;
-    total += v; count += 1;
+    if (v == null || v === '' || !Number.isFinite(Number(v))) return null;
+    total += Number(v); count += 1;
     return total / count;
   });
 };
