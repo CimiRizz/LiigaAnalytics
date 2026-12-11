@@ -762,7 +762,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, height 
     svg.append(svgEl('text', {x: L + 4, y: y0 - 5, fill: '#f2f2f2', style: 'font-size:10px;font-weight:700'}, '0'));
   }
   const cum = cumulativeAvg(values);
-  const mean = cum.length ? cum[cum.length - 1] : null;
+  const mean = cum.filter(v => v != null).slice(-1)[0] ?? null;
   if (avgLine && mean != null) {
     let ap = '', startedAvg = false;
     cum.forEach((v, i) => {
@@ -1824,7 +1824,7 @@ function renderHome() {
       lineChart({values: arr.map(g => teamRate([g])), min: 180, max: 320, labels, height: 210}),
       {value: nf(teamRate(arr))})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
-      lineChart({values: arr.map(g => g.possession), min: 0, max: 100, labels, color: COLD, height: 210,
+      lineChart({values: arr.map(g => g.possession), min: 0, max: 100, labels, color: COLD, height: 210, avgLine: true, avgColor: '#ffcf40',
         yFmt: v => nf(v, 0)}), {value: pct(avg(arr.map(g => g.possession)))})]);
     cards.push(['shots', chartCard('Laukaukset',
       lineChart({values: arr.map(g => g.shots), min: 0, max: Math.max(40, ...arr.map(g => g.shots || 0)),
