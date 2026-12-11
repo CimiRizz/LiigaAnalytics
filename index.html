@@ -2516,35 +2516,80 @@ function renderCompare() {
   root.replaceChildren();
   const card = el('div', undefined, 'card');
   const head = el('div', undefined, 'cardhead');
-  const pick = el('select');
-  pick.multiple = true;
-  pick.size = 8;
-  pick.id = 'cmpPick';
-  playerList.forEach((p, i) => {
-    const o = el('option', `#${p.jersey} ${p.name}`);
-    o.value = p.key;
-    if (i < 2) o.selected = true;
-    pick.append(o);
-  });
+  const roleSel = el('select');
+  roleSel.id = 'cmpRolePick';
+  [['all', 'Kaikki'], ['F', 'Hyökkääjä'], ['D', 'Puolustaja'], ['G', 'Maalivahti']]
+    .forEach(([v, t]) => { const o = el('option', t); o.value = v; roleSel.append(o); });
+  const selectedPlayerKeys = new Set(playerList.slice(0, 2).map(p => p.key));
   const pickWrap = el('div', undefined, 'pick-wrap');
-  pickWrap.append(pick);
+  pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
+  const roleRow = el('div', undefined, 'cmp-ctrl');
+  roleRow.append(el('span', '1. Pelaajarooli', 'ctrl-lab'), roleSel);
+  const available = el('div');
+  available.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%';
   const faces = el('div', undefined, 'faces');
-  pickWrap.append(faces);
+  faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;padding:12px;border:1px dashed #69717b;border-radius:12px';
+  faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
+  pickWrap.append(roleRow, el('div', '2. Lisää pelaajia vertailuun – klikkaa tai vedä pelaaja alas', 'note'), available,
+    el('div', 'Vertailussa – vedä pelaaja takaisin ylös tai paina ×', 'note'), faces);
   head.append(pickWrap);
   card.append(head);
 
+  const playerRole = p => {
+    const pos = String(p.position || p.pos || p.role || '').toLowerCase();
+    if (p.is_goalie || p.isGoalie || /maalivahti|goalie|goalkeeper|^gk?$/.test(pos)) return 'G';
+    return p.is_defender || /puolustaja|defender|^d$/.test(pos) ? 'D' : 'F';
+  };
   const paintFaces = () => {
+    available.replaceChildren();
+    playerList.filter(p => roleSel.value === 'all' || playerRole(p) === roleSel.value).forEach(p => {
+      const chosen = selectedPlayerKeys.has(p.key);
+      const b = el('button', `#${p.jersey} ${p.name}`);
+      b.type = 'button';
+      b.draggable = !chosen;
+      b.style.cssText = `border:1px solid ${chosen ? '#d6ad24' : '#59616b'};border-radius:9px;padding:8px 11px;background:${chosen ? '#3a321b' : '#20262d'};color:#f3f4f6;cursor:pointer;opacity:${chosen ? '.55' : '1'}`;
+      b.disabled = chosen || selectedPlayerKeys.size >= 6;
+      b.title = chosen ? 'Jo vertailussa' : 'Lisää vertailuun';
+      b.addEventListener('click', () => addPlayer(p.key));
+      b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/player-key', p.key); e.dataTransfer.effectAllowed = 'copy'; });
+      available.append(b);
+    });
     faces.replaceChildren();
-    const chosen = [...pick.selectedOptions].map(o => playerByKey.get(o.value)).filter(Boolean).slice(0, 6);
-    chosen.forEach(p => {
+    playerList.filter(p => selectedPlayerKeys.has(p.key)).forEach(p => {
       const fig = el('figure', undefined, 'face');
+      fig.draggable = true;
+      fig.addEventListener('dragstart', e => { e.dataTransfer.setData('text/player-key', p.key); e.dataTransfer.effectAllowed = 'move'; });
       if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; fig.append(img); }
       fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
-      fig.title = p.name;
+      const remove = el('button', '×');
+      remove.type = 'button';
+      remove.title = 'Poista vertailusta';
+      remove.style.cssText = 'border:0;border-radius:50%;width:28px;height:28px;background:#762d2d;color:white;font-size:19px;cursor:pointer';
+      remove.addEventListener('click', () => removePlayer(p.key));
+      fig.append(remove);
       faces.append(fig);
     });
-    if (!chosen.length) faces.append(el('span', 'Valitse pelaajia', 'note'));
+    if (!selectedPlayerKeys.size) faces.append(el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'));
   };
+  const addPlayer = key => {
+    if (selectedPlayerKeys.has(key) || selectedPlayerKeys.size >= 6) return;
+    selectedPlayerKeys.add(key); paintFaces(); paint();
+  };
+  const removePlayer = key => {
+    selectedPlayerKeys.delete(key); paintFaces(); paint();
+  };
+  const allowDrop = target => {
+    target.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+    target.addEventListener('drop', e => {
+      e.preventDefault();
+      const key = e.dataTransfer.getData('text/player-key');
+      if (!key) return;
+      if (target === faces) addPlayer(key);
+      else removePlayer(key);
+    });
+  };
+  allowDrop(faces);
+  allowDrop(available);
 
   const metricSel = el('select');
   [['points', 'Pisteet'], ['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
@@ -2633,7 +2678,7 @@ function renderCompare() {
   };
 
   const paint = () => {
-    const keys = [...pick.options].filter(o => o.selected).map(o => o.value).slice(0, 6);
+    const keys = [...selectedPlayerKeys].slice(0, 6);
     const chosen = keys.map(k => playerByKey.get(k)).filter(Boolean);
     chartBox.replaceChildren();
     tableBox.replaceChildren();
@@ -2738,8 +2783,7 @@ function renderCompare() {
       rinkWrap.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
     });
   };
-  pick.addEventListener('change', () => { paintFaces(); paint(); });
-  pick.onchange = () => { paintFaces(); paint(); };
+  roleSel.addEventListener('change', paintFaces);
   metricSel.addEventListener('change', paint);
   winSel.addEventListener('change', paint);
   paintFaces();
