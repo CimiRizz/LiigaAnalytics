@@ -1848,7 +1848,7 @@ function renderHome() {
     const labels = labelDates(arr);
     const cards = [];
     cards.push(['rate', chartCard('Luisteluteho (m/min)',
-      lineChart({values: arr.map(g => teamRate([g])), min: 210, max: 270, labels, height: 210,
+      lineChart({values: arr.map(g => teamRate([g])), min: 215, max: 260, labels, height: 210,
         color: '#55b9ff',
         dotColors: arr.map(gameResultColor)}),
       {value: nf(teamRate(arr))})]);
