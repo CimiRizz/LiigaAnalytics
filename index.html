@@ -2975,22 +2975,7 @@ function rink(points, opts) {
         fill: lineRed, stroke: '#ffffff', 'stroke-width': 1.0})));
   });
 
-  /* Katkoviivat maalialueen kulmista B-pisteille ja B-pisteistä kohtisuoraan siniviivalle. */
-  const guideCreaseR = 1.8;
-  [[goalL, endSpotX, blueL], [goalR, LW - endSpotX, blueR]].forEach(([gl, bx, blueX]) => {
-    [0, 1].forEach(i => {
-      const creaseY = i === 0 ? LH / 2 - guideCreaseR : LH / 2 + guideCreaseR;
-      const spotYPos = i === 0 ? spotY : LH - spotY;
-      svg.append(svgEl('line', {
-        x1: X(gl), y1: Y(creaseY), x2: X(bx), y2: Y(spotYPos),
-        stroke: '#aeb5bc', 'stroke-width': 1.35, 'stroke-dasharray': '4 4', opacity: '.9'
-      }));
-      svg.append(svgEl('line', {
-        x1: X(bx), y1: Y(spotYPos), x2: X(blueX), y2: Y(spotYPos),
-        stroke: '#aeb5bc', 'stroke-width': 1.35, 'stroke-dasharray': '4 4', opacity: '.9'
-      }));
-    });
-  });
+
 
   /* ---------- laukaukset ---------- */
   const pad = MX, w = LW * S, h = LH * S;
