@@ -2566,6 +2566,7 @@ function renderCompare() {
   [['all', 'Kaikki'], ['F', 'Hyökkääjä'], ['D', 'Puolustaja'], ['G', 'Maalivahti']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; roleSel.append(o); });
   const selectedPlayerKeys = new Set(playerList.slice(0, 2).map(p => p.key));
+  let draggingPlayerKey = null;
   const pickWrap = el('div', undefined, 'pick-wrap');
   pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
   const pickerRow = el('div');
@@ -2620,10 +2621,12 @@ function renderCompare() {
       row.title = chosen ? 'Pelaaja on jo vertailussa' : 'Vedä pelaaja vertailualueelle';
       if (!chosen && selectedPlayerKeys.size < 6) {
         row.addEventListener('dragstart', e => {
+          draggingPlayerKey = p.key;
           e.dataTransfer.setData('text/plain', p.key);
           e.dataTransfer.setData('text/player-key', p.key);
           e.dataTransfer.effectAllowed = 'copy';
         });
+        row.addEventListener('dragend', () => { draggingPlayerKey = null; });
         // Kosketusnäytöillä raahaus ei aina ole käytettävissä: napautus lisää pelaajan.
         row.addEventListener('click', () => addPlayer(p.key));
       }
@@ -2634,10 +2637,12 @@ function renderCompare() {
       const fig = el('figure', undefined, 'face');
       fig.draggable = true;
       fig.addEventListener('dragstart', e => {
+        draggingPlayerKey = p.key;
         e.dataTransfer.setData('text/plain', p.key);
         e.dataTransfer.setData('text/player-key', p.key);
         e.dataTransfer.effectAllowed = 'move';
       });
+      fig.addEventListener('dragend', () => { draggingPlayerKey = null; });
       if (p.photo) { const img = el('img'); img.src = p.photo; img.alt = p.name; img.loading = 'lazy'; fig.append(img); }
       fig.append(el('figcaption', `#${p.jersey}`), el('span', p.name, 'face-name'));
       const remove = el('button', '×');
@@ -2658,17 +2663,32 @@ function renderCompare() {
     selectedPlayerKeys.delete(key); paintFaces(); paint();
   };
   const allowDrop = target => {
+    target.addEventListener('dragenter', e => { e.preventDefault(); });
     target.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
     target.addEventListener('drop', e => {
       e.preventDefault();
-      const key = e.dataTransfer.getData('text/player-key') || e.dataTransfer.getData('text/plain');
+      const key = e.dataTransfer.getData('text/player-key') ||
+        e.dataTransfer.getData('text/plain') || draggingPlayerKey;
       if (!key) return;
       if (target === faces) addPlayer(key);
       else removePlayer(key);
+      draggingPlayerKey = null;
     });
   };
   allowDrop(faces);
   allowDrop(available);
+  // Pudotusalueen lapsielementit voivat olla selaimesta riippuen varsinaisena drop-kohteena.
+  roleRow.addEventListener('dragover', e => {
+    if (faces.contains(e.target)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  });
+  roleRow.addEventListener('drop', e => {
+    if (!faces.contains(e.target)) return;
+    e.preventDefault();
+    const key = e.dataTransfer.getData('text/player-key') ||
+      e.dataTransfer.getData('text/plain') || draggingPlayerKey;
+    if (key) addPlayer(key);
+    draggingPlayerKey = null;
+  });
 
   const metricSel = el('select');
   [['points', 'Pisteet'], ['pm', '+/−'], ['rate', 'm/min'], ['goals', 'Maalit'], ['assists', 'Syötöt'],
