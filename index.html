@@ -351,6 +351,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
 .cardhead-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .cardhead-ctrl select{max-width:280px;font-size:14px;padding:8px 11px}
+.graph-range-controls{justify-content:center;width:100%}
 .card-body{display:block}
 .corsi-block{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .corsi-block .kpis{margin-top:0}
@@ -1836,7 +1837,7 @@ function renderHome() {
    ['pp', 'Ylivoima'], ['form', 'Ottelupisteet'],
    ['corsi', 'CF% ja 5v5 CF%'], ['corsiDiff', 'Corsi +/−']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; metricSel.append(o); });
-  const ctrl = el('div', undefined, 'cardhead-ctrl');
+  const ctrl = el('div', undefined, 'cardhead-ctrl graph-range-controls');
   ctrl.append(winSel, metricSel);
   ghead.append(ctrl);
 
