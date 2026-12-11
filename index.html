@@ -1672,6 +1672,12 @@ function compareRadar(series, opts) {
       points: axes.map((_, i) => pt(i, f).map(v => v.toFixed(1)).join(',')).join(' '),
       fill: 'none', stroke: '#2e2e2e'}));
   });
+  /* Tutkan kehät merkitään suhteellisella prosenttiasteikolla. */
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    const [x, y] = pt(0, f);
+    svg.append(svgEl('text', {x: (x + 7).toFixed(1), y: (y + 3).toFixed(1),
+      'text-anchor': 'start', style: 'font-size:12px;font-weight:700;fill:#ffffff;paint-order:stroke;stroke:#171717;stroke-width:2px;stroke-linejoin:round'}, `${Math.round(f * 100)}%`));
+  });
   axes.forEach((_, i) => {
     const [x, y] = pt(i, 1);
     svg.append(svgEl('line', {x1: cx, y1: cy, x2: x, y2: y, stroke: '#2e2e2e'}));
