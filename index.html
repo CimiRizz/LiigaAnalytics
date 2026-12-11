@@ -2571,7 +2571,7 @@ function renderCompare() {
   const pickerRow = el('div');
   pickerRow.style.cssText = 'display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:12px;align-items:start;width:100%';
   const roleRow = el('div', undefined, 'cmp-ctrl');
-  roleRow.style.cssText = 'width:100%;min-width:0;display:flex;align-items:flex-start';
+  roleRow.style.cssText = 'width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:12px';
   roleSel.style.width = '100%';
   roleRow.append(roleSel);
   const listPanel = el('div');
@@ -2586,10 +2586,11 @@ function renderCompare() {
   listPanel.append(listHead, available);
   pickerRow.append(roleRow, listPanel);
   const faces = el('div', undefined, 'faces');
-  faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;padding:12px;border:1px dashed #69717b;border-radius:12px';
+  faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;box-sizing:border-box;padding:12px;border:1px dashed #69717b;border-radius:12px';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
-  pickWrap.append(pickerRow,
-    el('div', 'Vertailualue – vedä pelaaja listasta tähän. Poista vetämällä takaisin listaan tai painamalla ×.', 'note'), faces);
+  roleRow.append(
+    el('div', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'), faces);
+  pickWrap.append(pickerRow);
   head.append(pickWrap);
   card.append(head);
 
