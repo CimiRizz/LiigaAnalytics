@@ -2564,10 +2564,14 @@ function renderCompare() {
   const selectedPlayerKeys = new Set(playerList.slice(0, 2).map(p => p.key));
   const pickWrap = el('div', undefined, 'pick-wrap');
   pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
+  const pickerRow = el('div');
+  pickerRow.style.cssText = 'display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:12px;align-items:start;width:100%';
   const roleRow = el('div', undefined, 'cmp-ctrl');
+  roleRow.style.cssText = 'width:100%;min-width:0;display:flex;align-items:flex-start';
+  roleSel.style.width = '100%';
   roleRow.append(roleSel);
   const listPanel = el('div');
-  listPanel.style.cssText = 'width:100%;border:1px solid #39424d;border-radius:12px;overflow:hidden;background:#171c22';
+  listPanel.style.cssText = 'width:100%;min-width:0;border:1px solid #39424d;border-radius:12px;overflow:hidden;background:#171c22';
   const listHead = el('div');
   listHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#222a33;border-bottom:1px solid #39424d;font-weight:700';
   const listTitle = el('span', 'Pelaajalista');
@@ -2576,10 +2580,11 @@ function renderCompare() {
   const available = el('div');
   available.style.cssText = 'display:flex;flex-direction:column;gap:0;width:100%;max-height:360px;overflow-y:auto';
   listPanel.append(listHead, available);
+  pickerRow.append(roleRow, listPanel);
   const faces = el('div', undefined, 'faces');
   faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;padding:12px;border:1px dashed #69717b;border-radius:12px';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
-  pickWrap.append(roleRow, listPanel,
+  pickWrap.append(pickerRow,
     el('div', 'Vertailualue – vedä pelaaja listasta tähän. Poista vetämällä takaisin listaan tai painamalla ×.', 'note'), faces);
   head.append(pickWrap);
   card.append(head);
