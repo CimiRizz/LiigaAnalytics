@@ -2871,6 +2871,9 @@ function rink(points, opts) {
 
   /* maaliviivat 4 m päätyrajasta, siniviivat 22,86 m päädystä */
   const goalL = 4, goalR = LW - 4, blueL = 22.86, blueR = LW - 22.86;
+  /* Aloituspisteiden sijainnit kaukalon mittojen mukaan. */
+  const foY = [6.05, LH - 6.05];
+  const foL = 17.23, foR = LW - 17.23;
 
   /* ---------- kenttäviivat ---------- */
   svg.append(svgEl('line', {x1: X(LW / 2), y1: Y(0), x2: X(LW / 2), y2: Y(LH),
