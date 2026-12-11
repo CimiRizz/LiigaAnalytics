@@ -2018,7 +2018,7 @@ function renderHome() {
        legend: legendLine([{name: 'Ottelu +', color: GOOD}, {name: 'Ottelu −', color: BAD},
                            {name: 'Kum. ka.', color: '#e8e8e8', dashed: true}], null, true)})]);
     cards.push(['form', chartCard('Ottelupisteet',
-      lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels: gameNumbers, dates, highlightAdjacentDays: true, color: GOLD, height: 210,
+      lineChart({values: arr.map(gamePoints), min: 0, max: 3, labels: gameNumbers, dates, highlightAdjacentDays: true, color: '#55b9ff', height: 210,
         dotColors: arr.map(gameResultColor),
         avgLine: true, avgLabel: 'ka. ', yFmt: v => nf(v, 0), avgFmt: v => nf(v, 1)}),
       {value: `${arr.reduce((a, g) => a + gamePoints(g), 0)} pistettä · ${arr.filter(g => g.won).length} voittoa · ${arr.filter(g => !g.won).length} tappiota`,
