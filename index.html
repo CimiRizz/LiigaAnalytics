@@ -2963,7 +2963,7 @@ function renderCompare() {
           labels: timelineGames.map((g, i) => String(i + 1)), dates: timelineGames.map(g => g.iso),
           highlightAdjacentDays: true, min: lo, max: hi,
           dotColors: timelineGames.map(gameResultColor), series: perGameSeries, height: 270,
-          showMissingDots: false, connectMissing: true, zeroLine: metric === 'pm',
+          showMissingDots: false, zeroLine: metric === 'pm',
           showAvgLine: timelineModeSel.value === 'average',
           showSeries: timelineModeSel.value === 'games'
         }),
