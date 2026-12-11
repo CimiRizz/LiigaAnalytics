@@ -1080,7 +1080,7 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     const color = s.color || SERIES[si % SERIES.length];
     let path = '', started = false;
     s.values.forEach((v, i) => {
-      if (v == null) return;
+      if (v == null) { started = false; return; }
       path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
       started = true;
     });
@@ -1676,7 +1676,7 @@ function compareRadar(series, opts) {
       fill: 'none', stroke: '#2e2e2e'}));
   });
   /* Tutkan kehät merkitään suhteellisella prosenttiasteikolla. */
-  [0.25, 0.5, 0.75, 1].forEach(f => {
+  if (o.showScaleLabels !== false) [0.25, 0.5, 0.75, 1].forEach(f => {
     const [x, y] = pt(0, f);
     svg.append(svgEl('text', {x: (x + 7).toFixed(1), y: (y + 3).toFixed(1),
       'text-anchor': 'start', style: 'font-size:12px;font-weight:700;fill:#ffffff;paint-order:stroke;stroke:#171717;stroke-width:2px;stroke-linejoin:round'}, `${Math.round(f * 100)}%`));
@@ -2749,9 +2749,10 @@ function renderCompare() {
   [['kaikki', 'Kaikki'], ['10', '10 ottelua'], ['5', '5 ottelua']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; winSel.append(o); });
   const ctrlRow = el('div');
-  ctrlRow.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0';
-  winSel.style.cssText = 'width:min(100%,260px);text-align:center';
-  metricSel.style.cssText = 'width:min(100%,260px);text-align:center';
+  ctrlRow.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;width:100%;min-width:0';
+  roleSel.style.cssText = 'width:100%;min-width:0;box-sizing:border-box;text-align:left';
+  winSel.style.cssText = 'width:100%;min-width:0;box-sizing:border-box;text-align:left';
+  metricSel.style.cssText = 'width:100%;min-width:0;box-sizing:border-box;text-align:left';
   ctrlRow.append(winSel, metricSel);
   /* aikaväli- ja mittarivalikot roolivalinnan jälkeen, ennen pudotusaluetta */
   roleRow.append(ctrlRow);
@@ -2980,7 +2981,7 @@ function renderCompare() {
     radarCardEl.replaceChildren(radarHead, compareRadar(radarSeries, {axes: percentAxes, size: 460, radius: 126}), radarLegend);
     const countHead = el('div', undefined, 'chart-head');
     countHead.append(el('h3', 'Profiili – määrät'), el('small', winSel.options[winSel.selectedIndex].textContent, 'note'));
-    radarCountCardEl.replaceChildren(countHead, compareRadar(radarSeries, {axes: countAxes, size: 460, radius: 126}), radarLegend.cloneNode(true));
+    radarCountCardEl.replaceChildren(countHead, compareRadar(radarSeries, {axes: countAxes, size: 460, radius: 126, showScaleLabels: false}), radarLegend.cloneNode(true));
 
     const allM = stats(games);
     const col = key => [...allM.values()].map(x => x[key]);
