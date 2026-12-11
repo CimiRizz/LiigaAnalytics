@@ -23,9 +23,25 @@ jobs:
       - name: Tarkista Python-syntaksi
         run: python -m py_compile kalpa_analytiikka.py
       - name: Päivitä ottelut ja tilastot Liigan rajapinnasta
-        run: python kalpa_analytiikka.py --kausi 2027 --tuloste index.html --paivita-kaikki
-      - name: Päivitä myös ladattava raportti
-        run: cp index.html KalPa_raportti.html
+        run: python kalpa_analytiikka.py --kausi 2027 --tuloste /tmp/KalPa_raportti.html --paivita-kaikki
+      - name: Päivitä data säilyttäen nykyinen sivusto
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          generated = Path("/tmp/KalPa_raportti.html").read_text(encoding="utf-8")
+          current = Path("index.html").read_text(encoding="utf-8")
+          pattern = r'(<script type="application/json" id="data">)(.*?)(</script>)'
+          match = re.search(pattern, generated, re.S)
+          if not match:
+              raise SystemExit("Uudesta raportista ei löytynyt tilastodataa.")
+          updated, count = re.subn(pattern, lambda m: m.group(1) + match.group(2) + m.group(3),
+                                   current, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit("Nykyisen sivuston data-aluetta ei löytynyt.")
+          Path("index.html").write_text(updated, encoding="utf-8")
+          Path("KalPa_raportti.html").write_text(updated, encoding="utf-8")
+          PY
       - name: Julkaise päivitetty raportti
         run: |
           git config user.name "github-actions[bot]"
