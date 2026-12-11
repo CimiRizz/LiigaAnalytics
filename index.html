@@ -287,6 +287,9 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .legend-line span:before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
 .legend-line span.dashed:before{height:0;border-top:2px dashed var(--c);border-radius:0;background:none}
 .legend-line span.marker:before{width:8px;height:8px;border-radius:50%;background:var(--c);vertical-align:middle}
+.radar-profile-legend{display:flex;flex-direction:row;flex-wrap:wrap;gap:3px 9px;margin-top:2px;font-size:10px;line-height:1.1}
+.radar-profile-legend span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.radar-profile-legend span:before{display:none}
 .donut{display:grid;place-items:center;gap:2px}
 .donut .val{font-size:26px;font-weight:900;letter-spacing:-.02em}
 .donut small{color:var(--muted);font-size:11.5px}
@@ -2952,11 +2955,11 @@ function renderCompare() {
     const radarHead = el('div', undefined, 'chart-head');
     radarHead.append(el('h3', 'Tutkaprofiilit'));
     radarHead.append(el('small', winSel.options[winSel.selectedIndex].textContent, 'note'));
-    const radarLegend = el('div', undefined, 'legend-line');
+    const radarLegend = el('div', undefined, 'legend-line radar-profile-legend');
     const lgLine = (color, text) => {
       const sp = el('span');
-      const line = svgEl('svg', {width: 22, height: 8, viewBox: '0 0 22 8'});
-      line.append(svgEl('line', {x1: 0, y1: 4, x2: 22, y2: 4, stroke: color, 'stroke-width': 2.4}));
+      const line = svgEl('svg', {width: 10, height: 4, viewBox: '0 0 10 4'});
+      line.append(svgEl('line', {x1: 0, y1: 2, x2: 10, y2: 2, stroke: color, 'stroke-width': 1.5}));
       sp.append(line, document.createTextNode(' ' + text));
       return sp;
     };
