@@ -1390,14 +1390,6 @@ function shotMapCard(scopeLabel, opts) {
     const normalizedShots = normalizeShotsToRight(arr, periodShots, o.teamId == null ? (arr[0] && arr[0].teamId) : o.teamId);
     const pts = normalizedShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
     rinkBox.replaceChildren(rink(pts, {kinds}));
-    let directionText = 'Kaikissa kartoissa KalPa hyökkää oikealle samaan päätyyn; erä- ja ottelukohtaiset laukaukset on käännetty tätä vastaavasti.';
-    let directionNote = card.querySelector('.rink-direction-note');
-    if (!directionNote) {
-      directionNote = el('p', undefined, 'note rink-direction-note');
-      directionNote.style.margin = '8px 0 0';
-    }
-    directionNote.textContent = directionText;
-    card.append(directionNote);
     const goals = pts.filter(p => p.goal).length;
     const saved = pts.filter(p => p.saved && !p.blocked).length;
     const blocked = pts.filter(p => p.blocked).length;
