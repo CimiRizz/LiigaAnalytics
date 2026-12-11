@@ -744,7 +744,7 @@ function gamePoints(g) {
   return (g.ending === 'RT' || !g.ending) ? 0 : 1;
 }
 
-function lineChart({values, min, max, labels, color = GOLD, dots = true, height = 210, avgLine = true,
+function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColors = null, height = 210, avgLine = true,
                     avgLabel = 'ka. ', avgColor = GREY, valueFmt = (v) => nf(v, Number.isInteger(v) ? 0 : 1),
                     yFmt = null, zeroLine = false, yTicks = null, avgFmt = null}) {
   const W = 640, H = height, L = 40, R = 14, T = 14, B = 32;
@@ -779,7 +779,7 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, height 
     if (v == null) return;
     path += (started ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
     started = true;
-    if (dots) svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: color}));
+    if (dots) svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color}));
   });
   if (started) svg.append(svgEl('path', {d: path, class: 'series', stroke: color}));
   /* Piirrä kumulatiivinen keskiarvo vasta varsinaisen käyrän jälkeen,
@@ -1844,7 +1844,9 @@ function renderHome() {
     const labels = labelDates(arr);
     const cards = [];
     cards.push(['rate', chartCard('Luisteluteho (m/min)',
-      lineChart({values: arr.map(g => teamRate([g])), min: 180, max: 320, labels, height: 210}),
+      lineChart({values: arr.map(g => teamRate([g])), min: 180, max: 320, labels, height: 210,
+        color: '#55b9ff',
+        dotColors: arr.map(g => ({3: '#39ff14', 2: '#137a3a', 1: '#8b1e2d', 0: '#ff3030'}[gamePoints(g)]))}),
       {value: nf(teamRate(arr))})]);
     cards.push(['possession', chartCard('Kiekonhallinta (%)',
       lineChart({values: arr.map(g => g.possession), min: 35, max: 65, labels, color: COLD, height: 280,
