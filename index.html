@@ -2915,7 +2915,8 @@ function renderCompare() {
   card2.append(head2);
   const pick2 = el('select');
   [['pm', '+/−'], ['points', 'Pisteet'], ['goals', 'Maalit'], ['assists', 'Syötöt'], ['rate', 'm/min'],
-   ['shots', 'Laukaukset'], ['distance', 'Luistelumatka'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%']]
+   ['shots', 'Laukaukset'], ['distance', 'Luistelumatka'], ['passPct', 'Syöttötarkkuus'], ['corsiPct', 'Corsi-%'],
+   ['ice', 'Peliaika'], ['saves', 'Torjunnat'], ['savePct', 'Torjunta-%'], ['conceded', 'Päästetyt maalit']]
     .forEach(([k, t]) => { const o = el('option', t); o.value = k; pick2.append(o); });
   head2.append(pick2);
   const grid = el('div', undefined, 'rankgrid');
