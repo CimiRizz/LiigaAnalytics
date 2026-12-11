@@ -2971,7 +2971,7 @@ function rink(points, opts) {
     });
   }
   /* Kaikkien karttojen yhteinen hyökkäyssuunta. */
-  const attackLabel = svgEl('text', {x: W - 3, y: MY + 10, 'text-anchor': 'end',
+  const attackLabel = svgEl('text', {x: 3, y: MY + 10, 'text-anchor': 'start',
     'font-size': 10, 'font-weight': 700, fill: '#111827',
     stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke'});
   attackLabel.textContent = 'KALPA HYÖKKÄÄ →';
