@@ -2335,7 +2335,9 @@ function renderGames() {
       const a = el('a', `${g.long} · ${g.opponent}`, 'match-link');
       a.href = '#ottelut';
       a.onclick = e => { e.preventDefault(); goTo('#ottelut', {game: g.id}); };
-      return [a, g.side, g.score + g.ending, g.won ? 'Voitto' : 'Tappio',
+      const situation = el('span', g.won ? 'Voitto' : 'Tappio');
+      situation.style.color = g.won ? '#22c55e' : '#ef4444';
+      return [a, g.side, g.score + g.ending, situation,
               rankedNode(nf(teamRate([g])), games.map(x => teamRate([x])), teamRate([g])),
               pct(g.possession), `${g.shots ?? '—'} – ${g.shotsAgainst ?? '—'}`,
               g.goalie ? `${g.goalie.name || '—'} ${pct(g.goalie.save_pct)}` : '—'];
