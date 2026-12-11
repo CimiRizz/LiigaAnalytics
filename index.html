@@ -2582,7 +2582,7 @@ function renderCompare() {
   listPanel.append(available);
   pickerRow.append(roleRow, listPanel);
   const faces = el('div', undefined, 'faces');
-  faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;box-sizing:border-box;padding:12px;border:1px dashed #69717b;border-radius:12px';
+  faces.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-height:70px;width:100%;box-sizing:border-box;padding:12px;border:1px dashed #69717b;border-radius:12px;margin-top:1cm';
   faces.setAttribute('aria-label', 'Vertailuun valitut pelaajat. Pudota pelaaja tähän.');
   roleRow.append(faces);
   pickWrap.append(pickerRow);
@@ -2646,7 +2646,7 @@ function renderCompare() {
       fig.append(remove);
       faces.append(fig);
     });
-    if (!selectedPlayerKeys.size) { const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'); emptyNote.style.marginTop = '1cm'; faces.append(emptyNote); }
+    if (!selectedPlayerKeys.size) { const emptyNote = el('span', 'Vedä pelaaja tähän tai valitse pelaaja yllä.', 'note'); faces.append(emptyNote); }
   };
   const addPlayer = key => {
     if (selectedPlayerKeys.has(key) || selectedPlayerKeys.size >= 6) return;
