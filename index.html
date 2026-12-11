@@ -1281,7 +1281,7 @@ function shotLegend(onChange) {
     b.onclick = () => {
       if (active.has(key)) active.delete(key); else active.add(key);
       b.setAttribute('aria-pressed', active.has(key) ? 'true' : 'false');
-      if (onChange) onChange([...active]);
+      if (onChange) onChange({kinds: [...active], sits: [...activeSits], heatOn: heat.on});
     };
     box.append(b);
   });
@@ -1301,7 +1301,7 @@ function shotLegend(onChange) {
     b.onclick = () => {
       if (activeSits.has(key)) activeSits.delete(key); else activeSits.add(key);
       b.setAttribute('aria-pressed', activeSits.has(key) ? 'true' : 'false');
-      if (onChange) onChange([...active]);
+      if (onChange) onChange({kinds: [...active], sits: [...activeSits], heatOn: heat.on});
     };
     box.append(b);
   });
@@ -1316,7 +1316,7 @@ function shotLegend(onChange) {
   heat.onclick = () => {
     heat.on = !heat.on;
     heat.setAttribute('aria-pressed', heat.on ? 'true' : 'false');
-    if (onChange) onChange([...active]);
+    if (onChange) onChange({kinds: [...active], sits: [...activeSits], heatOn: heat.on});
   };
   heat.on = true;
   box.append(heat);
@@ -1418,9 +1418,9 @@ function shotMapCard(scopeLabel, opts) {
     paint();
   });
   const legend = shotLegend((sel) => {
-    kinds = sel;
-    sits = legend.allSits();
-    heatOn = legend.heatOn();
+    kinds = sel.kinds;
+    sits = sel.sits;
+    heatOn = sel.heatOn;
     paint();
   });
   card.append(rinkBox, chips, legend);
@@ -2259,11 +2259,23 @@ function matchAnalysisCard() {
         const shotBox = el('div', undefined, 'shot-row');
         shotBox.style.marginTop = '14px';
         const pts = shotsOf([g], {teamId: g.teamId || TEAM_ID});
-        shotBox.append(chartCard('Laukauskartta', (() => {
-          const wrap = el('div', undefined, 'rink-wrap');
-          wrap.append(rink(normalizeShotsToRight([g], pts, g.teamId || TEAM_ID)));
-          return wrap;
-        })(), {legend: shotLegend()}));
+        const normalized = normalizeShotsToRight([g], pts, g.teamId || TEAM_ID);
+        let matchKinds = ['goal', 'saved', 'blocked', 'missed'];
+        let matchSits = ['EvenStrengthShot', 'PowerplayShot', 'ShorthandedShot'];
+        let matchHeat = true;
+        const rinkWrap = el('div', undefined, 'rink-wrap');
+        const paintMatchRink = () => {
+          const filtered = normalized.filter(p => matchSits.includes(p.sit || 'EvenStrengthShot'));
+          rinkWrap.replaceChildren(rink(filtered, {kinds: matchKinds, noHeat: !matchHeat}));
+        };
+        const legend = shotLegend(sel => {
+          matchKinds = sel.kinds;
+          matchSits = sel.sits;
+          matchHeat = sel.heatOn;
+          paintMatchRink();
+        });
+        paintMatchRink();
+        shotBox.append(chartCard('Laukauskartta', rinkWrap, {legend}));
         pane.append(shotBox);
         return pane;
       }],
