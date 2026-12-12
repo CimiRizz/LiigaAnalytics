@@ -1467,11 +1467,17 @@ function shotMapCard(scopeLabel, opts) {
     const pts = normalizedShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
     const opponentShots = [];
     arr.forEach(g => {
-      const opponentIds = [...new Set((g.shots_xy || []).map(sh => String(sh.team)).filter(id => id !== String(g.teamId || kalpaId)))];
-      if (!opponentIds.length) return;
-      const raw = shotsOf([g], {}).filter(p => opponentIds.includes(String(p.team)));
-      const inPeriod = period === 'all' ? raw : raw.filter(p => Number(p.period) === Number(period));
-      opponentShots.push(...normalizeShotsToRight([g], inPeriod, opponentIds[0]).filter(p => sits.includes(p.sit || 'EvenStrengthShot')));
+      /* Sama vastustajan laukausdata kuin maalivahdin sivulla:
+         erotellaan laukaukset KalPan laukauksista koordinaattien ja peliajan avulla,
+         ei päätellä vastustajan joukkuetta team-ID:stä. */
+      const ours = shotsOf([g], {teamId: g.teamId || kalpaId});
+      const all = shotsOf([g], {});
+      const against = all.filter(p => !ours.some(q =>
+        q.x === p.x && q.y === p.y && q.time === p.time));
+      const inPeriod = period === 'all' ? against : against.filter(p => Number(p.period) === Number(period));
+      const normalized = normalizeShotsToRight([g], inPeriod, g.teamId || kalpaId)
+        .filter(p => Number(p.x) <= RINK.w / 2);
+      opponentShots.push(...normalized.filter(p => sits.includes(p.sit || 'EvenStrengthShot')));
     });
     rinkBox.replaceChildren(rink(pts, {kinds, comparePoints: opponentShots}));
     const goals = pts.filter(p => p.goal).length;
