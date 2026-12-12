@@ -1467,13 +1467,12 @@ function shotMapCard(scopeLabel, opts) {
     const pts = normalizedShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
     const opponentShots = [];
     arr.forEach(g => {
-      /* Sama vastustajan laukausdata kuin maalivahdin sivulla:
-         erotellaan laukaukset KalPan laukauksista koordinaattien ja peliajan avulla,
-         ei päätellä vastustajan joukkuetta team-ID:stä. */
-      const ours = shotsOf([g], {teamId: g.teamId || kalpaId});
-      const all = shotsOf([g], {});
-      const against = all.filter(p => !ours.some(q =>
-        q.x === p.x && q.y === p.y && q.time === p.time));
+      /* Liigan laukauskartassa jokaisella laukauksella on shootingTeamId.
+         Käytä ottelun tilastoista haettua vastustajan teamId:tä; älä päättele
+         joukkuetta koordinaateista tai peliajasta. */
+      const opponentId = g.opponentTeamId;
+      if (opponentId == null) return;
+      const against = shotsOf([g], {teamId: opponentId});
       const inPeriod = period === 'all' ? against : against.filter(p => Number(p.period) === Number(period));
       const normalized = normalizeShotsToRight([g], inPeriod, g.teamId || kalpaId)
         .filter(p => Number(p.x) <= RINK.w / 2);
@@ -3528,10 +3527,11 @@ function rink(points, opts) {
 /* suodattaa oikean kaukalodatan ottelulistan ja pelaajan/teaman mukaan */
 function shotsOf(arr, opts) {
   const o = opts || {};
-  const side = o.teamId == null ? null : String(o.teamId);
+  const teamKey = value => String(value == null ? '' : value).split(':')[0];
+  const side = o.teamId == null ? null : teamKey(o.teamId);
   const out = [];
   arr.forEach(g => (g.shots_xy || []).forEach(s => {
-    if (side && String(s.team) !== side) return;
+    if (side && teamKey(s.team) !== side) return;
     if (o.player != null && Number(s.s) !== Number(o.player) && Number(s.b) !== Number(o.player)) return;
     out.push({x: s.x, y: s.y, gameId: g.id, goal: s.e === 'GOAL', saved: s.e === 'GOALIE_BLOCKED' || s.e === 'PLAYER_BLOCKED',
       blocked: s.e === 'PLAYER_BLOCKED', missed: s.e === 'MISSED', period: s.p, time: s.t, xg: s.x_g,
@@ -3547,7 +3547,8 @@ function normalizeShotsToRight(arr, points, teamId) {
   arr.forEach(g => {
     const byPeriod = new Map();
     (g.shots_xy || []).forEach(sh => {
-      if (String(sh.team) !== String(teamId == null ? g.teamId : teamId)) return;
+      if (String(sh.team == null ? '' : sh.team).split(':')[0] !==
+          String(teamId == null ? g.teamId : teamId).split(':')[0]) return;
       const p = Number(sh.p), x = Number(sh.x);
       if (!Number.isFinite(p) || !Number.isFinite(x)) return;
       if (!byPeriod.has(p)) byPeriod.set(p, []);

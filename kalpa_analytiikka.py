@@ -338,7 +338,10 @@ def collect(client, season, refresh):
                                lambda o: isinstance(o, dict) and isinstance(o.get(side + "Team"), list)
                                and bool(o[side + "Team"]), fresh=refresh_recent)
             raw_id = (stats.get(side + "Team") or [{}])[0].get("teamId")
+            other_side = "away" if side == "home" else "home"
+            raw_opponent_id = (stats.get(other_side + "Team") or [{}])[0].get("teamId")
             game["team_id"] = int(str(raw_id).split(":")[0]) if raw_id else None
+            game["opponent_team_id"] = int(str(raw_opponent_id).split(":")[0]) if raw_opponent_id else None
             game["players"] = match_players(lineup, stats, side)
             game["possession"] = possession(stats, side)
             ours, theirs = team_totals(stats, side)
@@ -505,6 +508,7 @@ def payload(games, season, standing):
             "faceoffPct": (round(100 * (team.get("faceoffs_won") or 0) / team["faceoffs_total"], 1)
                            if team.get("faceoffs_total") else None),
             "teamId": g.get("team_id"),
+            "opponentTeamId": g.get("opponent_team_id"),
             "goalie": g["goalie"] or None,
             "goalies": g.get("goalies") or ([g["goalie"]] if g.get("goalie") else []),
             "shots_xy": [{"x": e["x"], "y": e["y"], "team": e["team"], "s": e["shooter"], "b": e["blocker"],
