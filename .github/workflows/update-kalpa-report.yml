@@ -2,8 +2,8 @@ name: Päivitä KalPa-analytiikka
 
 on:
   schedule:
-    # Tarkista Liigan ottelutilanne puolen tunnin välein.
-    - cron: '*/30 * * * 0,2,4,5,6'
+    # Tarkista Liigan virallinen otteluohjelma ja päättyneet KalPa-ottelut puolen tunnin välein.
+    - cron: '*/30 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -31,7 +31,7 @@ jobs:
       - name: Tarkista Python-syntaksi
         run: python -m py_compile kalpa_analytiikka.py
       - name: Päivitä ottelut ja tilastot Liigan rajapinnasta
-        run: python kalpa_analytiikka.py --kausi 2027 --tuloste /tmp/KalPa_raportti.html --paivita-kaikki
+        run: python kalpa_analytiikka.py --kausi 2027 --tuloste /tmp/KalPa_raportti.html
       - name: Päivitä data säilyttäen nykyinen sivusto
         run: |
           python - <<'PY'
