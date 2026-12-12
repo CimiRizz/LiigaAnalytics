@@ -2792,7 +2792,7 @@ function renderCompare() {
     orderedListed.forEach((p, index) => {
       const chosen = selectedPlayerKeys.has(p.key);
       const row = el('div');
-      row.draggable = !chosen && selectedPlayerKeys.size < 6;
+      row.draggable = !chosen && selectedPlayerKeys.size < 8;
       row.style.cssText = `display:flex;align-items:center;gap:4px;padding:2px 4px;min-width:0;min-height:30px;box-sizing:border-box;border:1px solid #303943;border-radius:5px;background:${chosen ? '#302a1b' : (index % 2 ? '#1b2128' : '#171c22')};opacity:${chosen ? '.65' : '1'};cursor:${chosen ? 'default' : 'grab'};overflow:hidden`;
       const jersey = el('span', p.jersey || '—');
       jersey.style.cssText = 'font-weight:800;color:#e5c34b;text-align:center;font-size:10px;font-variant-numeric:tabular-nums';
@@ -2809,7 +2809,7 @@ function renderCompare() {
       identity.append(playerName);
       row.append(jersey, identity);
       row.title = chosen ? 'Pelaaja on jo vertailussa' : 'Vedä pelaaja vertailualueelle';
-      if (!chosen && selectedPlayerKeys.size < 6) {
+      if (!chosen && selectedPlayerKeys.size < 8) {
         row.addEventListener('dragstart', e => {
           draggingPlayerKey = p.key;
           e.dataTransfer.setData('text/plain', p.key);
@@ -2852,7 +2852,7 @@ function renderCompare() {
     clearPlayersBtn.style.filter = clearPlayersBtn.disabled ? 'grayscale(.7)' : 'none';
   };
   const addPlayer = key => {
-    if (selectedPlayerKeys.has(key) || selectedPlayerKeys.size >= 6) return;
+    if (selectedPlayerKeys.has(key) || selectedPlayerKeys.size >= 8) return;
     selectedPlayerKeys.add(key); paintFaces(); paint();
   };
   const removePlayer = key => {
@@ -3008,7 +3008,7 @@ function renderCompare() {
   };
 
   const paint = () => {
-    const keys = [...selectedPlayerKeys].slice(0, 6);
+    const keys = [...selectedPlayerKeys].slice(0, 8);
     const chosen = keys.map(k => playerByKey.get(k)).filter(Boolean);
     timelineBox.replaceChildren();
     tableBox.replaceChildren();
@@ -3180,9 +3180,9 @@ function renderCompare() {
         return [p.name, v.games || 0, ...tableKeys.map(k => rankedNode(metricValue(v, k), col(k), v[k]))];
       })));
 
-    const rinkCount = Math.min(chosen.length, 6);
+    const rinkCount = Math.min(chosen.length, 8);
     rinkWrap.style.setProperty('--rink-columns', rinkCount > 3 ? '3' : String(Math.max(1, rinkCount)));
-    chosen.slice(0, 6).forEach(p => {
+    chosen.slice(0, 8).forEach(p => {
       const mapCard = shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)});
       const mapArea = mapCard.querySelector('.rink-wrap');
       if (mapArea) {
