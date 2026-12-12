@@ -3459,13 +3459,17 @@ function rink(points, opts) {
   });
   const panelX = W + 12;
   svg.append(svgEl('rect', {x: W + 2, y: 0, width: SUMMARY_W - 2, height: H, fill: '#ffffff'}));
-  svg.append(svgEl('text', {x: panelX, y: 22, fill: '#17202a', 'font-size': 12, 'font-weight': 800}, 'LAUKAUSTEN SIJAINTI'));
   const rows = [
     ['Hyvältä maalintekoalueelta', totals.good],
     ['Alueen oikealta puolelta', totals.upper],
     ['Alueen vasemmalta puolelta', totals.lower],
     ['Siniviivan takaa', totals.behind]
   ];
+  const shotTotals = Object.fromEntries(countKinds.map(k =>
+    [k, rows.reduce((sum, row) => sum + row[1][k], 0)]));
+  const shotTotal = countKinds.reduce((sum, k) => sum + shotTotals[k], 0);
+  svg.append(svgEl('text', {x: panelX, y: 22, fill: '#17202a', 'font-size': 12, 'font-weight': 800},
+    `LAUKAUSTEN SIJAINTI · Yhteensä ${shotTotal}`));
   let yy = 47;
   rows.forEach(([label, counts]) => {
     svg.append(svgEl('text', {x: panelX, y: yy, fill: '#17202a', 'font-size': 10.5, 'font-weight': 700}, label));
