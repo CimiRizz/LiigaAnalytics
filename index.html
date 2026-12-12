@@ -1434,6 +1434,9 @@ function shotMapCard(scopeLabel, opts) {
   periodSel.id = 'shotPeriodPick';
   [['all', 'Kaikki erät'], ['1', '1. erä'], ['2', '2. erä'], ['3', '3. erä'], ['4', 'Jatkoaika']]
     .forEach(([v, t]) => { const op = el('option', t); op.value = v; periodSel.append(op); });
+  const periodRow = el('div', undefined, 'shot-map-select-row');
+  periodRow.append(periodSel);
+  selectRows.append(periodRow);
   headCtrl.append(selectRows);
   head.append(headCtrl);
   card.append(head);
@@ -2754,12 +2757,12 @@ function renderCompare() {
   clearPlayersBtn.type = 'button';
   clearPlayersBtn.setAttribute('aria-label', 'Poista kaikki valitut pelaajat');
   clearPlayersBtn.title = 'Poista kaikki valitut pelaajat';
-  clearPlayersBtn.style.cssText = 'position:relative;flex:0 0 62px;align-self:center;width:62px;height:62px;padding:0;border:2px solid #252a30;border-radius:50%;background:radial-gradient(ellipse at 34% 23%,#555b62 0%,#252a30 38%,#111519 72%,#050708 100%);box-shadow:inset 0 3px 5px #ffffff38,inset 0 -7px 9px #000b,0 5px 0 #050607,0 7px 12px #0009;display:grid;place-items:center;cursor:pointer;transition:transform .12s ease,filter .12s ease';
+  clearPlayersBtn.style.cssText = 'position:relative;flex:0 0 84px;align-self:center;width:84px;height:84px;padding:0;border:2px solid #252a30;border-radius:50%;background:radial-gradient(ellipse at 34% 23%,#555b62 0%,#252a30 38%,#111519 72%,#050708 100%);box-shadow:inset 0 3px 5px #ffffff38,inset 0 -7px 9px #000b,0 5px 0 #050607,0 7px 12px #0009;display:grid;place-items:center;cursor:pointer;transition:transform .12s ease,filter .12s ease';
   const clearPuckLogo = el('img');
   clearPuckLogo.src = 'https://cdn.builder.io/api/v1/image/assets%2Ff11503eeae084753968caac3899a5d78%2F1183427f2aed401184bc2f96bb1a3303';
   clearPuckLogo.alt = '';
   clearPuckLogo.draggable = false;
-  clearPuckLogo.style.cssText = 'width:38px;height:38px;object-fit:contain;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0%,#e8e8e8 65%,#aeb4ba 100%);padding:3px;box-sizing:border-box;box-shadow:0 2px 4px #000a,inset 0 1px 2px #fff';
+  clearPuckLogo.style.cssText = 'width:54px;height:54px;object-fit:contain;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0%,#e8e8e8 65%,#aeb4ba 100%);padding:3px;box-sizing:border-box;box-shadow:0 2px 4px #000a,inset 0 1px 2px #fff';
   clearPlayersBtn.append(clearPuckLogo);
   clearPlayersBtn.addEventListener('pointerdown', () => { if (!clearPlayersBtn.disabled) clearPlayersBtn.style.transform = 'translateY(3px)'; });
   clearPlayersBtn.addEventListener('pointerup', () => { clearPlayersBtn.style.transform = ''; });
@@ -3196,7 +3199,39 @@ function renderCompare() {
           enlarged.style.cssText = 'display:block;width:min(96vw,1500px);height:auto;max-height:92vh;object-fit:contain;filter:drop-shadow(0 8px 28px #000b);cursor:default';
           enlarged.setAttribute('role','img');
           const zoomTitle = el('div', p.name, 'rink-zoom-player-title');
-          zoomTitle.style.cssText = 'position:absolute;top:clamp(16px,3vh,30px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 120px);color:#fff;font-size:clamp(17px,2.4vw,25px);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000;pointer-events:none';
+          zoomTitle.style.cssText = 'position:absolute;top:clamp(12px,2vh,22px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 120px);color:#fff;font-size:clamp(17px,2.4vw,25px);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000;pointer-events:none';
+          const zoomControls = el('div', undefined, 'rink-zoom-controls');
+          zoomControls.style.cssText = 'position:absolute;top:clamp(48px,7vh,66px);left:50%;transform:translateX(-50%);width:min(96vw,1100px);max-height:25vh;overflow:auto;padding:10px 12px;border:1px solid #46515d;border-radius:12px;background:rgba(12,17,23,.96);box-shadow:0 8px 24px #0009;box-sizing:border-box;cursor:default;display:flex;flex-direction:column;align-items:center;gap:8px';
+          const sourceControls = [...mapCard.querySelectorAll('.shot-map-head-controls,.chips,.legend-filter,.shot-sit-row')];
+          const zoomClones = sourceControls.map(node => node.cloneNode(true));
+          zoomClones.forEach((node, index) => {
+            zoomControls.append(node);
+            const source = sourceControls[index];
+            node.querySelectorAll('select').forEach((select, selectIndex) => {
+              const sourceSelect = source.querySelectorAll('select')[selectIndex];
+              if (!sourceSelect) return;
+              select.value = sourceSelect.value;
+              select.addEventListener('change', () => {
+                sourceSelect.value = select.value;
+                sourceSelect.dispatchEvent(new Event('change', {bubbles:true}));
+                const updated = mapArea.querySelector('svg');
+                if (updated) { const replacement = updated.cloneNode(true); replacement.style.cssText = enlarged.style.cssText; replacement.setAttribute('role','img'); enlarged.replaceWith(replacement); }
+              });
+            });
+            node.querySelectorAll('button').forEach((button, buttonIndex) => {
+              const sourceButton = source.querySelectorAll('button')[buttonIndex];
+              if (!sourceButton) return;
+              button.addEventListener('click', () => {
+                sourceButton.click();
+                node.querySelectorAll('button').forEach((b, j) => {
+                  const original = source.querySelectorAll('button')[j];
+                  if (original) { b.className = original.className; b.setAttribute('aria-pressed', original.getAttribute('aria-pressed') || 'false'); }
+                });
+                const updated = mapArea.querySelector('svg');
+                if (updated) { const replacement = updated.cloneNode(true); replacement.style.cssText = enlarged.style.cssText; replacement.setAttribute('role','img'); enlarged.replaceWith(replacement); }
+              });
+            });
+          });
           const close = el('button','Sulje ✕');
           close.type = 'button';
           close.setAttribute('aria-label','Sulje suurennettu kaukalokartta');
@@ -3206,7 +3241,7 @@ function renderCompare() {
           close.addEventListener('click', dismiss);
           overlay.addEventListener('click', e => { if (e.target === overlay) dismiss(); });
           enlarged.addEventListener('click', e => e.stopPropagation());
-          overlay.append(enlarged, zoomTitle, close);
+          overlay.append(enlarged, zoomTitle, zoomControls, close);
           document.body.append(overlay);
           document.addEventListener('keydown', onKey);
         });
