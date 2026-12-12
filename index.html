@@ -251,6 +251,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .shot-map-selectors{display:flex;flex-direction:column;align-items:center;gap:7px;width:100%}
 .shot-map-select-row{display:flex;justify-content:center;width:100%}
 .shot-map-select-row select{width:min(100%,320px);max-width:320px}
+.shot-map-period-label{display:block;width:100%;text-align:center;color:#cfd3d6;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
 .shot-stats-pill{display:block;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(8px,2.1vw,12px);line-height:1.35;padding:5px 4px}
 .shot-map-details{margin-top:8px;color:var(--muted);font-size:12px}
 .shot-map-details summary{cursor:pointer;color:var(--muted);font-size:12px}
@@ -275,6 +276,7 @@ td.rank-bottom{background:rgba(244,99,91,.10)!important}
 .chart .bar{pointer-events:none;transition:opacity .12s ease}
 .chart .bar-hit:hover + .bar{opacity:1;filter:brightness(1.18)}
 .chart text{font-family:Inter,"Segoe UI",system-ui,sans-serif;fill:#8d9499;font-size:11px}
+.chart.rink text.rink-summary{fill:#17202a!important}
 /* aikajanan päivämäärät pienemmällä */
 .chart text.tick{font-size:9px}
 .chart .grid{stroke:#242424;stroke-width:1}
@@ -1433,7 +1435,10 @@ function shotMapCard(scopeLabel, opts) {
   [['all', 'Kaikki erät'], ['1', '1. erä'], ['2', '2. erä'], ['3', '3. erä'], ['4', 'Jatkoaika']]
     .forEach(([v, t]) => { const op = el('option', t); op.value = v; periodSel.append(op); });
   const periodRow = el('div', undefined, 'shot-map-select-row');
-  periodRow.append(periodSel);
+  const periodControl = el('div', undefined, 'shot-map-selectors');
+  periodControl.append(el('label', 'Näytä laukaukset erittäin', 'shot-map-period-label'));
+  periodControl.append(periodSel);
+  periodRow.append(periodControl);
   selectRows.append(periodRow);
   headCtrl.append(selectRows);
   head.append(headCtrl);
@@ -3485,17 +3490,19 @@ function rink(points, opts) {
   svg.append(svgEl('rect', {x: 0, y: 0, width: SUMMARY_W, height: H, fill: '#fff'}));
   svg.append(svgEl('rect', {x: SUMMARY_W + W, y: 0, width: SUMMARY_W, height: H, fill: '#fff'}));
   const totalOf = rs => countKinds.reduce((sum,k) => sum + rs.reduce((n,row) => n + row[1][k],0),0);
-  svg.append(svgEl('text', {x:leftX,y:22,fill:'#17202a','font-size':11.5,'font-weight':800},
+  svg.append(svgEl('text', {x:leftX,y:22,class:'rink-summary',fill:'#17202a','font-size':11.5,'font-weight':800},
     `LAUKAUSTEN SIJAINTI · Yhteensä ${totalOf(rows)}`));
-  svg.append(svgEl('text', {x:rightX,y:22,fill:'#17202a','font-size':10.5,'font-weight':800}, 'Laukauksen tulos (KalPa / Vastustaja)'));
-  let yy=47;
+  svg.append(svgEl('text', {x:rightX,y:22,class:'rink-summary',fill:'#17202a','font-size':10.5,'font-weight':800}, 'Laukauksen tulos (KalPa / Vastustaja)'));
+  /* Molempien valkoisten tietopaneelien sisältö keskitetään pystysuunnassa. */
+  const summaryLineHeight = 15 + countKinds.length * 12 + 6;
+  let yy = Math.max(22, (H - rows.length * summaryLineHeight) / 2 + 11);
   rows.forEach(([label,counts],i)=>{
-    svg.append(svgEl('text',{x:leftX,y:yy,fill:'#17202a','font-size':10,'font-weight':700},label));
-    svg.append(svgEl('text',{x:rightX,y:yy,fill:'#17202a','font-size':10,'font-weight':700},label));
+    svg.append(svgEl('text',{x:leftX,y:yy,class:'rink-summary',fill:'#17202a','font-size':10,'font-weight':700},label));
+    svg.append(svgEl('text',{x:rightX,y:yy,class:'rink-summary',fill:'#17202a','font-size':10,'font-weight':700},label));
     yy+=15;
     countKinds.forEach(k=>{
-      svg.append(svgEl('text',{x:leftX+2,y:yy,fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]}`));
-      svg.append(svgEl('text',{x:rightX+2,y:yy,fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]} / ${compareRows[i][1][k]}`));
+      svg.append(svgEl('text',{x:leftX+2,y:yy,class:'rink-summary',fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]}`));
+      svg.append(svgEl('text',{x:rightX+2,y:yy,class:'rink-summary',fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]} / ${compareRows[i][1][k]}`));
       yy+=12;
     });
     yy+=6;
