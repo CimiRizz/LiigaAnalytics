@@ -3204,6 +3204,15 @@ function renderCompare() {
           const sourceControls = ['.shot-map-head-controls', '.chips', '.legend-filter'].map(selector => mapCard.querySelector(selector)).filter(Boolean);
           const zoomClones = sourceControls.map(node => node.cloneNode(true));
           zoomClones.forEach((node, index) => {
+             if (node.classList.contains('shot-map-head-controls')) {
+               const selectorGroup = node.querySelector('.shot-map-selectors');
+               if (selectorGroup) selectorGroup.style.cssText = 'display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%';
+               node.querySelectorAll('.shot-map-select-row').forEach(row => {
+                 row.style.cssText = 'display:flex;flex:1 1 0;min-width:0;width:auto;justify-content:center';
+                 const select = row.querySelector('select');
+                 if (select) select.style.cssText = 'width:100%;max-width:360px;min-width:0;box-sizing:border-box';
+               });
+             }
             zoomControls.append(node);
             const source = sourceControls[index];
             node.querySelectorAll('select').forEach((select, selectIndex) => {
