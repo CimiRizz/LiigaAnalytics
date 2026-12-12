@@ -1462,9 +1462,18 @@ function shotMapCard(scopeLabel, opts) {
     const period = periodSel.value;
     const periodShots = period === 'all' ? all : all.filter(p => Number(p.period) === Number(period));
     /* Kaikki ottelu- ja kausikartat normalisoidaan samaan suuntaan. */
-    const normalizedShots = normalizeShotsToRight(arr, periodShots, o.teamId == null ? (arr[0] && arr[0].teamId) : o.teamId);
+    const kalpaId = o.teamId == null ? (arr[0] && arr[0].teamId) : o.teamId;
+    const normalizedShots = normalizeShotsToRight(arr, periodShots, kalpaId);
     const pts = normalizedShots.filter(p => sits.includes(p.sit || 'EvenStrengthShot'));
-    rinkBox.replaceChildren(rink(pts, {kinds}));
+    const opponentShots = [];
+    arr.forEach(g => {
+      const opponentIds = [...new Set((g.shots_xy || []).map(sh => String(sh.team)).filter(id => id !== String(g.teamId || kalpaId)))];
+      if (!opponentIds.length) return;
+      const raw = shotsOf([g], {}).filter(p => opponentIds.includes(String(p.team)));
+      const inPeriod = period === 'all' ? raw : raw.filter(p => Number(p.period) === Number(period));
+      opponentShots.push(...normalizeShotsToRight([g], inPeriod, opponentIds[0]).filter(p => sits.includes(p.sit || 'EvenStrengthShot')));
+    });
+    rinkBox.replaceChildren(rink(pts, {kinds, comparePoints: opponentShots}));
     const goals = pts.filter(p => p.goal).length;
     const saved = pts.filter(p => p.saved && !p.blocked).length;
     const blocked = pts.filter(p => p.blocked).length;
@@ -3289,8 +3298,8 @@ function rink(points, opts) {
   const MX = 14, MY = 14;                     // marginaali
   const W = LW * S + 2 * MX, H = LH * S + 2 * MY;
   const SUMMARY_W = 236;
-  const svg = svgEl('svg', {viewBox: `0 0 ${W + SUMMARY_W} ${H}`, class: 'chart rink', role: 'img'});
-  const X = m => MX + m * S;                  // kenttäkoordinaatti -> px
+  const svg = svgEl('svg', {viewBox: `0 0 ${W + SUMMARY_W * 2} ${H}`, class: 'chart rink', role: 'img'});
+  const X = m => SUMMARY_W + MX + m * S;                  // kenttäkoordinaatti -> px
   const Y = m => MY + m * S;
   const RED = '#c9302c', BLUE = '#2f6fbf', LINE = '#b9c0c6';
 
@@ -3429,60 +3438,64 @@ function rink(points, opts) {
   };
   const pts = (points || []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && keep(p));
 
-  /* Laukausten sijaintisummaus kartan oikeanpuoleisessa valkoisessa paneelissa. */
+  /* Aluejakauma vasemmalla ja KalPa–vastustaja-vertailu oikealla. */
   const countKinds = ['goal', 'saved', 'blocked', 'missed'];
   const labels = {goal: 'Maalit', saved: 'Torjuttu', blocked: 'Blokattu', missed: 'Ohi'};
-  const totals = {
-    good: Object.fromEntries(countKinds.map(k => [k, 0])),
-    upper: Object.fromEntries(countKinds.map(k => [k, 0])),
-    lower: Object.fromEntries(countKinds.map(k => [k, 0])),
-    behind: Object.fromEntries(countKinds.map(k => [k, 0]))
-  };
   const attackRight = zoneEnd !== 'left';
   const attackBlue = attackRight ? blueR : blueL;
   const attackGoal = attackRight ? goalR : goalL;
   const attackSpot = attackRight ? LW - endSpotX : endSpotX;
   const goalSide = attackRight ? 1 : -1;
-  pts.forEach(p => {
-    const x = Number(p.x) / RINK.w * LW, y = Number(p.y) / RINK.h * LH;
-    const k = p.goal ? 'goal' : (p.blocked ? 'blocked' : (p.saved ? 'saved' : 'missed'));
-    if (goalSide * (x - attackBlue) < 0) { totals.behind[k]++; return; }
-    if (goalSide * (x - attackGoal) > 0) { totals.upper[k] += y < LH / 2 ? 1 : 0; totals.lower[k] += y >= LH / 2 ? 1 : 0; return; }
-    const along = goalSide * (x - attackBlue);
-    const spotAlong = goalSide * (attackSpot - attackBlue);
-    const goalAlong = goalSide * (attackGoal - attackBlue);
-    const upperEdge = along <= spotAlong ? 8 : 8 + ((along - spotAlong) / Math.max(0.001, goalAlong - spotAlong)) * 5.2;
-    const lowerEdge = LH - upperEdge;
-    if (y >= upperEdge && y <= lowerEdge) totals.good[k]++;
-    else if (y < upperEdge) totals.upper[k]++;
-    else totals.lower[k]++;
-  });
-  const panelX = W + 12;
-  svg.append(svgEl('rect', {x: W + 2, y: 0, width: SUMMARY_W - 2, height: H, fill: '#ffffff'}));
-  const rows = [
-    ['Hyvältä maalintekoalueelta', totals.good],
-    ['Alueen oikealta puolelta', totals.upper],
-    ['Alueen vasemmalta puolelta', totals.lower],
-    ['Siniviivan takaa', totals.behind]
-  ];
-  const shotTotals = Object.fromEntries(countKinds.map(k =>
-    [k, rows.reduce((sum, row) => sum + row[1][k], 0)]));
-  const shotTotal = countKinds.reduce((sum, k) => sum + shotTotals[k], 0);
-  svg.append(svgEl('text', {x: panelX, y: 22, fill: '#17202a', 'font-size': 12, 'font-weight': 800},
-    `LAUKAUSTEN SIJAINTI · Yhteensä ${shotTotal}`));
-  let yy = 47;
-  rows.forEach(([label, counts]) => {
-    svg.append(svgEl('text', {x: panelX, y: yy, fill: '#17202a', 'font-size': 10.5, 'font-weight': 700}, label));
-    yy += 16;
-    countKinds.forEach(k => {
-      svg.append(svgEl('text', {x: panelX + 2, y: yy, fill: '#303943', 'font-size': 9.5},
-        `${labels[k]}: ${counts[k]}`));
-      yy += 13;
+  const rowsFor = source => {
+    const totals = {
+      good: Object.fromEntries(countKinds.map(k => [k, 0])),
+      upper: Object.fromEntries(countKinds.map(k => [k, 0])),
+      lower: Object.fromEntries(countKinds.map(k => [k, 0])),
+      behind: Object.fromEntries(countKinds.map(k => [k, 0]))
+    };
+    source.forEach(p => {
+      const x = Number(p.x) / RINK.w * LW, y = Number(p.y) / RINK.h * LH;
+      const k = p.goal ? 'goal' : (p.blocked ? 'blocked' : (p.saved ? 'saved' : 'missed'));
+      if (goalSide * (x - attackBlue) < 0) { totals.behind[k]++; return; }
+      if (goalSide * (x - attackGoal) > 0) { (y < LH / 2 ? totals.upper : totals.lower)[k]++; return; }
+      const along = goalSide * (x - attackBlue);
+      const spotAlong = goalSide * (attackSpot - attackBlue);
+      const goalAlong = goalSide * (attackGoal - attackBlue);
+      const edge = along <= spotAlong ? 8 : 8 + ((along - spotAlong) / Math.max(.001, goalAlong - spotAlong)) * 5.2;
+      if (y >= edge && y <= LH - edge) totals.good[k]++;
+      else if (y < edge) totals.upper[k]++;
+      else totals.lower[k]++;
     });
-    yy += 7;
+    return [
+      ['Hyvältä maalintekoalueelta', totals.good],
+      ['Alueen oikealta puolelta', totals.upper],
+      ['Alueen vasemmalta puolelta', totals.lower],
+      ['Siniviivan takaa', totals.behind]
+    ];
+  };
+  const rows = rowsFor(pts);
+  const comparePts = ((opts && opts.comparePoints) || []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && keep(p));
+  const compareRows = rowsFor(comparePts);
+  const leftX = 12, rightX = SUMMARY_W + W + 12;
+  svg.append(svgEl('rect', {x: 0, y: 0, width: SUMMARY_W, height: H, fill: '#fff'}));
+  svg.append(svgEl('rect', {x: SUMMARY_W + W, y: 0, width: SUMMARY_W, height: H, fill: '#fff'}));
+  const totalOf = rs => countKinds.reduce((sum,k) => sum + rs.reduce((n,row) => n + row[1][k],0),0);
+  svg.append(svgEl('text', {x:leftX,y:22,fill:'#17202a','font-size':11.5,'font-weight':800},
+    `LAUKAUSTEN SIJAINTI · Yhteensä ${totalOf(rows)}`));
+  svg.append(svgEl('text', {x:rightX,y:22,fill:'#17202a','font-size':12,'font-weight':800}, 'KalPa – Vastustaja'));
+  let yy=47;
+  rows.forEach(([label,counts],i)=>{
+    svg.append(svgEl('text',{x:leftX,y:yy,fill:'#17202a','font-size':10,'font-weight':700},label));
+    svg.append(svgEl('text',{x:rightX,y:yy,fill:'#17202a','font-size':10,'font-weight':700},label));
+    yy+=15;
+    countKinds.forEach(k=>{
+      svg.append(svgEl('text',{x:leftX+2,y:yy,fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]}`));
+      svg.append(svgEl('text',{x:rightX+2,y:yy,fill:'#303943','font-size':9.2},`${counts[k]}  /  ${compareRows[i][1][k]}`));
+      yy+=12;
+    });
+    yy+=6;
   });
-  if (!pts.length) svg.append(svgEl('text', {x: W / 2, y: H / 2, 'text-anchor': 'middle', fill: '#8b9298'}, 'Ei laukauksia valitulla jaksolla.'));
-
+  if (!pts.length) svg.append(svgEl('text',{x:SUMMARY_W+W/2,y:H/2,'text-anchor':'middle',fill:'#8b9298'},'Ei laukauksia valitulla jaksolla.'));
   /* Kaikkien karttojen yhteinen hyökkäyssuunta. */
   const opponentAttack = !!(opts && opts.opponentAttack);
   const attackLabel = svgEl('text', {
