@@ -914,6 +914,24 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
     });
     /* Keskiarvon numeroarvoa ei näytetä kuvaajassa; keskiarvokäyrä säilyy. */
   }
+  /* Piirrä peräkkäisten päivien otteluvälit viimeisenä, jotta ne näkyvät aina käyrän päällä. */
+  if (highlightAdjacentDays) {
+    for (let i = 1; i < values.length; i++) {
+      if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
+      const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
+      const curr = Date.parse(dates[i] + 'T00:00:00Z');
+      if (!Number.isFinite(prev) || curr - prev !== 86400000) continue;
+      const segment = {x1: x(i - 1), y1: y(values[i - 1]), x2: x(i), y2: y(values[i]),
+        'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke'};
+      svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 9, opacity: '.98'}));
+      svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 5.5, opacity: '1'}));
+    }
+    if (dots) values.forEach((v, i) => {
+      if (v == null) return;
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 5.2, fill: dotColors?.[i] || color,
+        stroke: '#101820', 'stroke-width': 1.8}));
+    });
+  }
   (labels || []).forEach((t, i) => svg.append(svgEl('text',
     {x: x(i), y: H - 8, 'text-anchor': 'middle', class: 'tick'}, t)));
   return svg;
@@ -1011,6 +1029,20 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
       'stroke-dasharray': '6 4', opacity: '.95'}));
     svg.append(svgEl('text', {x: L + w, y: y(mean) - 6, 'text-anchor': 'end', fill: '#e8e8e8',
       style: 'font-size:10.5px;font-weight:700'}, `ka. ${nf(mean, 1)}`));
+  }
+  /* Valkoinen peräkkäisten päivien korostus nostetaan pylväiden ja keskiarvon päälle. */
+  if (highlightAdjacentDays) {
+    for (let i = 1; i < values.length; i++) {
+      if (values[i - 1] == null || values[i] == null || !dates[i - 1] || !dates[i]) continue;
+      const prev = Date.parse(dates[i - 1] + 'T00:00:00Z');
+      const curr = Date.parse(dates[i] + 'T00:00:00Z');
+      if (!Number.isFinite(prev) || curr - prev !== 86400000) continue;
+      const segment = {x1: L + bw * (i - 1) + bw * .5, y1: y(values[i - 1]),
+        x2: L + bw * i + bw * .5, y2: y(values[i]), 'stroke-linecap': 'round',
+        'vector-effect': 'non-scaling-stroke'};
+      svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 9, opacity: '.98'}));
+      svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 5.5, opacity: '1'}));
+    }
   }
   (labels || []).forEach((t, i) => svg.append(svgEl('text', {x: L + bw * i + bw * 0.5, y: H - 8,
     'text-anchor': 'middle'}, t)));
@@ -1120,6 +1152,29 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
     svg.append(svgEl('circle', {cx: x(i), cy: y(midpoint), r: 5.8, fill: '#000000',
       stroke: '#ffffff', 'stroke-width': 1.8}));
   }));
+  /* Piirrä peräkkäisten päivien otteluvälit sarjojen päälle, jotta valkoinen korostus ei peity. */
+  if (highlightAdjacentDays && showSeries) {
+    for (let i = 1; i < labels.length; i++) {
+      const prev = dates[i - 1], curr = dates[i];
+      if (!prev || !curr) continue;
+      const a = Date.parse(prev + 'T00:00:00Z'), b = Date.parse(curr + 'T00:00:00Z');
+      if (!Number.isFinite(a) || b - a !== 86400000) continue;
+      series.forEach(sr => {
+        const v1 = sr.values[i - 1], v2 = sr.values[i];
+        if (v1 == null || v2 == null) return;
+        const segment = {x1: x(i - 1), y1: y(v1), x2: x(i), y2: y(v2),
+          'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke'};
+        svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 9, opacity: '.98'}));
+        svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 5.5, opacity: '1'}));
+      });
+    }
+    series.forEach(sr => sr.values.forEach((v, i) => {
+      if (v == null) return;
+      const color = sr.color || SERIES[series.indexOf(sr) % SERIES.length];
+      svg.append(svgEl('circle', {cx: x(i), cy: y(v), r: 4, fill: dotColors?.[i] || color,
+        stroke: color, 'stroke-width': 1.2}));
+    }));
+  }
   /* oikean reunan asteikko: sama 0–100 % skaala peilattuna */
   if (mirror) {
     for (let i = 0; i <= 3; i++) {
