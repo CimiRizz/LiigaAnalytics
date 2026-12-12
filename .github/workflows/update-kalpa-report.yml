@@ -1,6 +1,9 @@
 name: Päivitä KalPa-analytiikka
 
 on:
+  schedule:
+    # Tarkista Liigan ottelutilanne puolen tunnin välein.
+    - cron: '*/30 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
