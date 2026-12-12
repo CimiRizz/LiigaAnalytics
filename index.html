@@ -2730,7 +2730,8 @@ function renderCompare() {
   roleSel.id = 'cmpRolePick';
   [['all', 'Kaikki'], ['F', 'Hyökkääjä'], ['D', 'Puolustaja'], ['G', 'Maalivahti']]
     .forEach(([v, t]) => { const o = el('option', t); o.value = v; roleSel.append(o); });
-  const selectedPlayerKeys = new Set(playerList.slice(0, 2).map(p => p.key));
+  const defaultPlayer = playerList.find(p => /hartikainen/i.test(String(p.name || '')));
+  const selectedPlayerKeys = new Set(defaultPlayer ? [defaultPlayer.key] : playerList.slice(0, 2).map(p => p.key));
   let draggingPlayerKey = null;
   const pickWrap = el('div', undefined, 'pick-wrap');
   pickWrap.style.cssText = 'display:flex;flex-direction:column;gap:0;width:100%';
