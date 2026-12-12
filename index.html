@@ -2299,7 +2299,7 @@ function matchDetail(g) {
       const w = el('div', undefined, 'rink-wrap');
       const ours = shotsOf([g], {teamId: g.teamId || TEAM_ID});
       const all = shotsOf([g], {});
-      w.append(rink(normalizeShotsToRight([g], all.filter(p => !ours.some(q => q.x === p.x && q.y === p.y && q.time === p.time)), g.teamId || TEAM_ID)));
+      w.append(rink(normalizeShotsToRight([g], all.filter(p => !ours.some(q => q.x === p.x && q.y === p.y && q.time === p.time)), g.teamId || TEAM_ID), {zoneEnd: 'left'}));
       return w;
     })(),
     {legend: shotLegend()}));
@@ -2390,7 +2390,7 @@ function matchAnalysisCard() {
            ja kaikki erät näytetään yhdessä kartassa. */
         const normalizedOpponentShots = normalizeShotsToRight([g], opponentShots, g.teamId || TEAM_ID)
           .filter(p => Number(p.x) <= RINK.w / 2);
-        rinkWrap.append(rink(normalizedOpponentShots, {opponentAttack: true}));
+        rinkWrap.append(rink(normalizedOpponentShots, {opponentAttack: true, zoneEnd: 'left'}));
         pane.append(chartCard('Vastustajan laukaukset KalPan päätyyn (kaikki erät)', rinkWrap,
           {legend: shotLegend()}));
         pane.append(el('p', 'Kartassa näkyvät vain KalPan puolustuspäähän suuntautuneet vastustajan laukaukset. Kaikki erät on summattu samaan kaukalokuvaan.', 'note'));
@@ -3312,6 +3312,27 @@ function rink(points, opts) {
   });
 
 
+
+  /* Hyökkäys-/puolustusalueen rajausviivat: maalialueen kulmista B-pisteille
+     ja B-pisteiltä kohtisuoraan siniviivalle. Oletus on KalPan hyökkäyspää (oikea). */
+  const zoneEnd = (opts && opts.zoneEnd) || 'right';
+  const zoneX = zoneEnd === 'left' ? goalL : goalR;
+  const spotX = zoneEnd === 'left' ? endSpotX : LW - endSpotX;
+  const blueX = zoneEnd === 'left' ? blueL : blueR;
+  const creaseR = 1.8;
+  [0, 1].forEach(side => {
+    const upper = side === 0;
+    const creaseY = upper ? LH / 2 - creaseR : LH / 2 + creaseR;
+    const spotY2 = upper ? spotY : LH - spotY;
+    svg.append(svgEl('line', {
+      x1: X(zoneX), y1: Y(creaseY), x2: X(spotX), y2: Y(spotY2),
+      stroke: '#667887', 'stroke-width': 1.45, opacity: '.82'
+    }));
+    svg.append(svgEl('line', {
+      x1: X(spotX), y1: Y(spotY2), x2: X(blueX), y2: Y(spotY2),
+      stroke: '#667887', 'stroke-width': 1.45, opacity: '.82'
+    }));
+  });
 
   /* ---------- laukaukset ---------- */
   const pad = MX, w = LW * S, h = LH * S;
