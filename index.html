@@ -3193,15 +3193,15 @@ function renderCompare() {
           const sourceSvg = mapArea.querySelector('svg');
           if (!sourceSvg) return;
           const overlay = el('div', undefined, 'rink-zoom-overlay');
-          overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(3,7,12,.94);display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,32px);box-sizing:border-box;cursor:zoom-out';
+          overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(3,7,12,.96);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:clamp(10px,2vh,22px) clamp(10px,3vw,32px);box-sizing:border-box;cursor:zoom-out;overflow:auto';
           const enlarged = sourceSvg.cloneNode(true);
-          enlarged.style.cssText = 'display:block;width:min(96vw,1500px);height:auto;max-height:92vh;object-fit:contain;filter:drop-shadow(0 8px 28px #000b);cursor:default';
+          enlarged.style.cssText = 'display:block;width:min(96vw,1500px);height:auto;max-height:min(68vh,calc(100vh - 220px));min-height:0;object-fit:contain;filter:drop-shadow(0 8px 28px #000b);cursor:default;flex:1 1 auto;margin:auto';
           enlarged.setAttribute('role','img');
           const zoomTitle = el('div', p.name, 'rink-zoom-player-title');
-          zoomTitle.style.cssText = 'position:absolute;top:clamp(12px,2vh,22px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 120px);color:#fff;font-size:clamp(17px,2.4vw,25px);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000;pointer-events:none';
+          zoomTitle.style.cssText = 'position:relative;top:auto;left:auto;transform:none;max-width:calc(100vw - 120px);color:#fff;font-size:clamp(17px,2.4vw,25px);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000;pointer-events:none;flex:0 0 auto';
           const zoomControls = el('div', undefined, 'rink-zoom-controls');
-          zoomControls.style.cssText = 'position:absolute;top:clamp(48px,7vh,66px);left:50%;transform:translateX(-50%);width:min(96vw,1100px);max-height:25vh;overflow:auto;padding:10px 12px;border:1px solid #46515d;border-radius:12px;background:rgba(12,17,23,.96);box-shadow:0 8px 24px #0009;box-sizing:border-box;cursor:default;display:flex;flex-direction:column;align-items:center;gap:8px';
-          const sourceControls = [...mapCard.querySelectorAll('.shot-map-head-controls,.chips,.legend-filter,.shot-sit-row')];
+          zoomControls.style.cssText = 'position:relative;top:auto;left:auto;transform:none;width:min(96vw,1100px);max-height:22vh;overflow:auto;padding:10px 12px;border:1px solid #46515d;border-radius:12px;background:rgba(12,17,23,.98);box-shadow:0 8px 24px #0009;box-sizing:border-box;cursor:default;display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 1 auto';
+          const sourceControls = ['.shot-map-head-controls', '.chips', '.legend-filter'].map(selector => mapCard.querySelector(selector)).filter(Boolean);
           const zoomClones = sourceControls.map(node => node.cloneNode(true));
           zoomClones.forEach((node, index) => {
             zoomControls.append(node);
