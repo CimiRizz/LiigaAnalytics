@@ -3483,7 +3483,8 @@ function rink(points, opts) {
   svg.append(svgEl('text', {x:leftX,y:22,fill:'#17202a','font-size':11.5,'font-weight':800},
     `LAUKAUSTEN SIJAINTI · Yhteensä ${totalOf(rows)}`));
   svg.append(svgEl('text', {x:rightX,y:22,fill:'#17202a','font-size':12,'font-weight':800}, 'KalPa – Vastustaja'));
-  let yy=47;
+  svg.append(svgEl('text', {x:rightX,y:39,fill:'#59636d','font-size':9,'font-weight':700}, 'KalPa  /  Vastustaja'));
+  let yy=55;
   rows.forEach(([label,counts],i)=>{
     svg.append(svgEl('text',{x:leftX,y:yy,fill:'#17202a','font-size':10,'font-weight':700},label));
     svg.append(svgEl('text',{x:rightX,y:yy,fill:'#17202a','font-size':10,'font-weight':700},label));
