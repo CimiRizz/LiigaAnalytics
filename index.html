@@ -3488,7 +3488,7 @@ function rink(points, opts) {
   const totalOf = rs => countKinds.reduce((sum,k) => sum + rs.reduce((n,row) => n + row[1][k],0),0);
   svg.append(svgEl('text', {x:leftX,y:22,fill:'#17202a','font-size':11.5,'font-weight':800},
     `LAUKAUSTEN SIJAINTI · Yhteensä ${totalOf(rows)}`));
-  svg.append(svgEl('text', {x:rightX,y:22,fill:'#17202a','font-size':10.5,'font-weight':800}, 'Laukausmäärä (KalPa / Vastustaja)'));
+  svg.append(svgEl('text', {x:rightX,y:22,fill:'#17202a','font-size':10.5,'font-weight':800}, 'Laukauksen tulos (KalPa / Vastustaja)'));
   let yy=47;
   rows.forEach(([label,counts],i)=>{
     svg.append(svgEl('text',{x:leftX,y:yy,fill:'#17202a','font-size':10,'font-weight':700},label));
@@ -3496,7 +3496,7 @@ function rink(points, opts) {
     yy+=15;
     countKinds.forEach(k=>{
       svg.append(svgEl('text',{x:leftX+2,y:yy,fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]}`));
-      svg.append(svgEl('text',{x:rightX+2,y:yy,fill:'#303943','font-size':9.2},`${counts[k]}  /  ${compareRows[i][1][k]}`));
+      svg.append(svgEl('text',{x:rightX+2,y:yy,fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]} / ${compareRows[i][1][k]}`));
       yy+=12;
     });
     yy+=6;
