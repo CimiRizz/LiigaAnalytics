@@ -3420,10 +3420,10 @@ function rink(points, opts) {
     const k = p.goal ? 'goal' : (p.blocked ? 'blocked' : (p.saved ? 'saved' : 'missed'));
     if (goalSide * (x - attackBlue) < 0) { totals.behind[k]++; return; }
     if (goalSide * (x - attackGoal) > 0) { totals.upper[k] += y < LH / 2 ? 1 : 0; totals.lower[k] += y >= LH / 2 ? 1 : 0; return; }
-    const dx = Math.abs(x - attackSpot);
-    const edge = dx <= 0 ? 8 : (x <= Math.min(attackSpot, attackGoal)
-      ? 8 : 8 + (Math.abs(x - attackSpot) / Math.max(0.001, Math.abs(attackGoal - attackSpot))) * 5.2);
-    const upperEdge = x <= attackSpot ? 8 : 8 + (x - attackSpot) * (5.2 / Math.max(0.001, Math.abs(attackGoal - attackSpot)));
+    const along = goalSide * (x - attackBlue);
+    const spotAlong = goalSide * (attackSpot - attackBlue);
+    const goalAlong = goalSide * (attackGoal - attackBlue);
+    const upperEdge = along <= spotAlong ? 8 : 8 + ((along - spotAlong) / Math.max(0.001, goalAlong - spotAlong)) * 5.2;
     const lowerEdge = LH - upperEdge;
     if (y >= upperEdge && y <= lowerEdge) totals.good[k]++;
     else if (y < upperEdge) totals.upper[k]++;
