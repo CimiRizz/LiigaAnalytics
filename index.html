@@ -3195,6 +3195,8 @@ function renderCompare() {
           const enlarged = sourceSvg.cloneNode(true);
           enlarged.style.cssText = 'display:block;width:min(96vw,1500px);height:auto;max-height:92vh;object-fit:contain;filter:drop-shadow(0 8px 28px #000b);cursor:default';
           enlarged.setAttribute('role','img');
+          const zoomTitle = el('div', p.name, 'rink-zoom-player-title');
+          zoomTitle.style.cssText = 'position:absolute;top:clamp(16px,3vh,30px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 120px);color:#fff;font-size:clamp(17px,2.4vw,25px);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000;pointer-events:none';
           const close = el('button','Sulje ✕');
           close.type = 'button';
           close.setAttribute('aria-label','Sulje suurennettu kaukalokartta');
@@ -3204,7 +3206,7 @@ function renderCompare() {
           close.addEventListener('click', dismiss);
           overlay.addEventListener('click', e => { if (e.target === overlay) dismiss(); });
           enlarged.addEventListener('click', e => e.stopPropagation());
-          overlay.append(enlarged, close);
+          overlay.append(enlarged, zoomTitle, close);
           document.body.append(overlay);
           document.addEventListener('keydown', onKey);
         });
