@@ -1436,7 +1436,7 @@ function shotMapCard(scopeLabel, opts) {
     .forEach(([v, t]) => { const op = el('option', t); op.value = v; periodSel.append(op); });
   const periodRow = el('div', undefined, 'shot-map-select-row');
   const periodControl = el('div', undefined, 'shot-map-selectors');
-  periodControl.append(el('label', 'Näytä laukaukset erittäin', 'shot-map-period-label'));
+  periodControl.append(el('label', 'Rajaa laukaukset erän mukaan', 'shot-map-period-label'));
   periodControl.append(periodSel);
   periodRow.append(periodControl);
   selectRows.append(periodRow);
