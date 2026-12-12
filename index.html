@@ -3515,8 +3515,12 @@ function rink(points, opts) {
   const summaryLineHeight = 15 + countKinds.length * 12 + 6;
   let yy = Math.max(22, (H - rows.length * summaryLineHeight) / 2 + 11);
   rows.forEach(([label,counts],i)=>{
-    svg.append(svgEl('text',{x:leftX,y:yy,class:'rink-summary',fill:'#17202a','font-size':10,'font-weight':700},label));
-    svg.append(svgEl('text',{x:rightX,y:yy,class:'rink-summary',fill:'#17202a','font-size':10,'font-weight':700},label));
+    const rowTotal = countKinds.reduce((sum,k) => sum + counts[k],0);
+    const compareTotal = countKinds.reduce((sum,k) => sum + compareRows[i][1][k],0);
+    svg.append(svgEl('text',{x:leftX,y:yy,class:'rink-summary',fill:'#17202a','font-size':10,'font-weight':700},
+      `${label} · ${rowTotal} yritystä`));
+    svg.append(svgEl('text',{x:rightX,y:yy,class:'rink-summary',fill:'#17202a','font-size':10,'font-weight':700},
+      `${label} · ${rowTotal} / ${compareTotal} yritystä`));
     yy+=15;
     countKinds.forEach(k=>{
       svg.append(svgEl('text',{x:leftX+2,y:yy,class:'rink-summary',fill:'#303943','font-size':9.2},`${labels[k]}: ${counts[k]}`));
