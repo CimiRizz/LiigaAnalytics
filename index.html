@@ -923,8 +923,8 @@ function lineChart({values, min, max, labels, color = GOLD, dots = true, dotColo
       if (!Number.isFinite(prev) || curr - prev !== 86400000) continue;
       const segment = {x1: x(i - 1), y1: y(values[i - 1]), x2: x(i), y2: y(values[i]),
         'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke'};
-      svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 9, opacity: '.98'}));
-      svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 5.5, opacity: '1'}));
+      svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 9, opacity: '1'}));
+      svg.append(svgEl('line', {...segment, stroke: color, 'stroke-width': 5.5, opacity: '1'}));
     }
     if (dots) values.forEach((v, i) => {
       if (v == null) return;
@@ -1040,8 +1040,8 @@ function corsiBars({values, labels, height = 210, color = GOOD, badColor = BAD, 
       const segment = {x1: L + bw * (i - 1) + bw * .5, y1: y(values[i - 1]),
         x2: L + bw * i + bw * .5, y2: y(values[i]), 'stroke-linecap': 'round',
         'vector-effect': 'non-scaling-stroke'};
-      svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 9, opacity: '.98'}));
-      svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 5.5, opacity: '1'}));
+      svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 9, opacity: '1'}));
+      svg.append(svgEl('line', {...segment, stroke: values[i] >= 0 ? color : badColor, 'stroke-width': 5.5, opacity: '1'}));
     }
   }
   (labels || []).forEach((t, i) => svg.append(svgEl('text', {x: L + bw * i + bw * 0.5, y: H - 8,
@@ -1164,8 +1164,8 @@ function multiLineChart({series, min, max, labels, height = 260, avgLine = false
         if (v1 == null || v2 == null) return;
         const segment = {x1: x(i - 1), y1: y(v1), x2: x(i), y2: y(v2),
           'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke'};
-        svg.append(svgEl('line', {...segment, stroke: '#101820', 'stroke-width': 9, opacity: '.98'}));
-        svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 5.5, opacity: '1'}));
+        svg.append(svgEl('line', {...segment, stroke: '#ffffff', 'stroke-width': 9, opacity: '1'}));
+        svg.append(svgEl('line', {...segment, stroke: sr.color || SERIES[series.indexOf(sr) % SERIES.length], 'stroke-width': 5.5, opacity: '1'}));
       });
     }
     series.forEach(sr => sr.values.forEach((v, i) => {
