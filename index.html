@@ -3144,7 +3144,35 @@ function renderCompare() {
     const rinkCount = Math.min(chosen.length, 6);
     rinkWrap.style.setProperty('--rink-columns', rinkCount > 3 ? '3' : String(Math.max(1, rinkCount)));
     chosen.slice(0, 6).forEach(p => {
-      rinkWrap.append(shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)}));
+      const mapCard = shotMapCard(p.name, {teamId: TEAM_ID, player: Number(p.id)});
+      const mapArea = mapCard.querySelector('.rink-wrap');
+      if (mapArea) {
+        mapArea.style.cursor = 'zoom-in';
+        mapArea.title = 'Klikkaa kaukalokarttaa suurentaaksesi';
+        mapArea.addEventListener('click', event => {
+          if (event.target.closest('button, select, a, input, summary')) return;
+          const sourceSvg = mapArea.querySelector('svg');
+          if (!sourceSvg) return;
+          const overlay = el('div', undefined, 'rink-zoom-overlay');
+          overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(3,7,12,.94);display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,32px);box-sizing:border-box;cursor:zoom-out';
+          const enlarged = sourceSvg.cloneNode(true);
+          enlarged.style.cssText = 'display:block;width:min(96vw,1500px);height:auto;max-height:92vh;object-fit:contain;filter:drop-shadow(0 8px 28px #000b);cursor:default';
+          enlarged.setAttribute('role','img');
+          const close = el('button','Sulje ✕');
+          close.type = 'button';
+          close.setAttribute('aria-label','Sulje suurennettu kaukalokartta');
+          close.style.cssText = 'position:absolute;top:14px;right:18px;border:1px solid #87909b;border-radius:20px;padding:8px 14px;background:#202832;color:#fff;font-size:14px;font-weight:700;cursor:pointer';
+          const dismiss = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+          const onKey = e => { if (e.key === 'Escape') dismiss(); };
+          close.addEventListener('click', dismiss);
+          overlay.addEventListener('click', e => { if (e.target === overlay) dismiss(); });
+          enlarged.addEventListener('click', e => e.stopPropagation());
+          overlay.append(enlarged, close);
+          document.body.append(overlay);
+          document.addEventListener('keydown', onKey);
+        });
+      }
+      rinkWrap.append(mapCard);
     });
   };
   const refreshCompareMetrics = () => {
