@@ -2393,9 +2393,7 @@ function matchAnalysisCard() {
   [['all', 'Kaikki erät'], ['1', '1. erä'], ['2', '2. erä'], ['3', '3. erä'], ['4', 'Jatkoaika']]
     .forEach(([v, label]) => { const op = el('option', label); op.value = v; matchPeriodSel.append(op); });
   const matchPeriodRow = el('div', undefined, 'match-select-row');
-  const matchPeriodLabel = el('label', 'Erä', 'shot-map-period-label');
-  matchPeriodLabel.htmlFor = matchPeriodSel.id;
-  matchPeriodRow.append(matchPeriodLabel, matchPeriodSel);
+  matchPeriodRow.append(matchPeriodSel);
   matchCard.append(matchPeriodRow);
   const matchBody = el('div');
   matchCard.append(matchBody);
