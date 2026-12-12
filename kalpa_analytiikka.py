@@ -272,11 +272,11 @@ def match_players(lineup, stats, side):
     return players
 
 
-def shotmap_events(client, season, game_id, kalpa_id=None):
+def shotmap_events(client, season, game_id, kalpa_id=None, refresh=False):
     """Kaukalokarttadatan laukaukset: sijainti, laukaisija, blokkaaja ja maalivahti."""
     try:
         shots = client.get(f"shotmap/{season}/{game_id}", f"{game_id}-shotmap.json",
-                           lambda d: isinstance(d, list), fresh=False)
+                           lambda d: isinstance(d, list), fresh=refresh)
     except RuntimeError as exc:
         print(f"{game_id}: kaukalokartta puuttuu ({exc})", file=sys.stderr)
         return []
@@ -323,15 +323,20 @@ def collect(client, season, refresh):
     for row in sorted(finished.values(), key=lambda g: g["start"]):
         game = from_schedule(row)
         game_id, side = game["id"], game["side"]
+        # Päivitä tuoreiden otteluiden tiedot jokaisella tarkistuksella, jotta
+        # Liigan jälkikäteen täydentyvät tilastot tulevat mukaan. Vanhoja otteluita
+        # ei haeta uudelleen, ellei käyttäjä pyydä koko aineiston päivitystä.
+        today = helsinki(datetime.now(timezone.utc).isoformat()).date()
+        refresh_recent = refresh or game["date"] >= today - timedelta(days=2)
         print(f'{game["date"]} {game["opponent"]}', flush=True)
         try:
             lineup = client.get(f"games/{season}/{game_id}", f"{game_id}-lineup.json",
                                 lambda o: isinstance(o, dict) and
                                 isinstance(o.get(side + "TeamPlayers"), list) and
-                                bool(o[side + "TeamPlayers"]), fresh=refresh)
+                                bool(o[side + "TeamPlayers"]), fresh=refresh_recent)
             stats = client.get(f"games/stats/{season}/{game_id}", f"{game_id}-stats.json",
                                lambda o: isinstance(o, dict) and isinstance(o.get(side + "Team"), list)
-                               and bool(o[side + "Team"]), fresh=refresh)
+                               and bool(o[side + "Team"]), fresh=refresh_recent)
             raw_id = (stats.get(side + "Team") or [{}])[0].get("teamId")
             game["team_id"] = int(str(raw_id).split(":")[0]) if raw_id else None
             game["players"] = match_players(lineup, stats, side)
@@ -365,7 +370,7 @@ def collect(client, season, refresh):
             if not any(p["ice"] for p in game["players"]):
                 raise ValueError("Pelaajien peliaikoja ei löytynyt")
             game["shotmap"], game["corsi_ev"] = shotmap_events(
-                client, season, game_id, game.get("team_id"))
+                client, season, game_id, game.get("team_id"), refresh=refresh_recent)
         except (RuntimeError, KeyError, ValueError, TypeError) as exc:
             print(f"{game_id}: {exc}", file=sys.stderr)
             game["error"] = "Ottelun pelaajatilastot jäivät puutteellisiksi."
